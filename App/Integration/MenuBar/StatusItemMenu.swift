@@ -39,7 +39,10 @@ final class StatusItemMenu: NSObject {
     menu.addItem(.separator())
 
     if let update = updates.available {
-      menu.addItem(command(String(localized: "Update to Version \(update.version)…"), "arrow.down.circle", #selector(installUpdate)))
+      menu.addItem(command(String(localized: "Update to Version \(update.version)…"), "arrow.down.circle", #selector(checkForUpdates)))
+    } else {
+      menu.addItem(
+        command(String(localized: "Check for Updates…"), "arrow.triangle.2.circlepath", #selector(checkForUpdates), enabled: !updates.isChecking))
     }
     menu.addItem(command(String(localized: "Settings…"), "gear", #selector(openSettings)))
     menu.addItem(command(String(localized: "SwiftTorrent Help"), "questionmark.circle", #selector(openHelp)))
@@ -84,10 +87,7 @@ final class StatusItemMenu: NSObject {
   @objc private func resumeAll() { store.resumeAll() }
   @objc private func pauseAll() { store.pauseAll() }
   @objc private func toggleAlternativeSpeeds() { store.toggleAlternativeSpeeds() }
-  @objc private func installUpdate() {
-    NSApp.activate()
-    updates.checkForUpdates()
-  }
+  @objc private func checkForUpdates() { updates.checkForUpdates() }
   @objc private func openSettings() { router.showSettings() }
   @objc private func openHelp() { router.showHelp() }
   @objc private func quit() { NSApp.terminate(nil) }

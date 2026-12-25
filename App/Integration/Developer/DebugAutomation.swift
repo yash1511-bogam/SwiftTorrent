@@ -76,6 +76,13 @@ final class DebugAutomation {
         let url = URL(filePath: NSTemporaryDirectory()).appending(path: "Snapshots/menu.txt")
         try? log.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
       },
+      "update": {
+        // Uses the menu item itself, so whether it's enabled is part of the check.
+        let title = String(localized: "Check for Updates…")
+        guard let menu = NSApp.mainMenu?.items.first?.submenu, let index = menu.items.firstIndex(where: { $0.title == title }) else { return }
+        menu.update()
+        if menu.items[index].isEnabled { menu.performActionForItem(at: index) }
+      },
       "prefs": {
         let keys = ["showsSidebarPanel", "showsInspectorPanel", "hasCompletedOnboarding"]
         let text = keys.map { "\($0)=\(UserDefaults.standard.object(forKey: $0).map { "\($0)" } ?? "nil")" }.joined(separator: " ")

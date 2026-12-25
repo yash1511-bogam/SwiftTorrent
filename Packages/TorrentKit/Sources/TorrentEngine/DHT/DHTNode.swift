@@ -28,7 +28,8 @@ actor DHTNode {
     ("router.utorrent.com", 6881), ("dht.libtorrent.org", 25401),
   ]
   private static let k = 8
-  private static let alpha = 4
+  /// How many nodes to ask at once.
+  private static let alpha = 8
 
   let nodeID: Data
   private var socket: UDPSocket?
@@ -92,87 +93,91 @@ actor DHTNode {
 
   private func bootstrap(extra: [PeerAddress]) async {
     var seeds = extra
-    for (host, port) in Self.bootstrapHosts {
-      seeds += await Self.resolveIPv4(host).map { PeerAddress(host: $0, port: port) }
+    seeds += await withTaskGroup(of: [PeerAddress].self) { group in
+      for (host, port) in Self.bootstrapHosts {
+        group.addTask { await Self.resolveIPv4(host).map { PeerAddress(host: $0, port: port) } }
+      }
+      return await group.reduce(into: []) { $0 += $1 }
     }
-    _ = await lookup(target: nodeID, method: "find_node", seeds: seeds, announcePort: nil, infoHash: nil)
+    await lookup(target: nodeID, method: "find_node", seeds: seeds, announcePort: nil, infoHash: nil) { _ in }
   }
 
-  /// Finds peers for an info hash, optionally announcing that we have it.
-  func getPeers(infoHash: Data, announcePort: UInt16?) async -> [PeerAddress] {
-    guard socket != nil else { return [] }
+  /// Finds peers for an info hash, optionally announcing that we have it. Hands them over as they're
+  /// found: a whole search can take most of a minute.
+  func getPeers(infoHash: Data, announcePort: UInt16?, found: @Sendable ([PeerAddress]) async -> Void) async {
+    guard socket != nil else { return }
     if nodeCount == 0 { await bootstrap(extra: []) }
-    return await lookup(target: infoHash, method: "get_peers", seeds: [], announcePort: announcePort, infoHash: infoHash)
+    await lookup(
+      target: infoHash, method: "get_peers", seeds: [], announcePort: announcePort, infoHash: infoHash, found: found)
+  }
+
+  /// What a search has learned so far.
+  private struct Search {
+    let target: Data
+    /// Known nodes that weren't asked yet, by address. Those without an ID, to start from, go last.
+    var waiting: [PeerAddress: Data] = [:]
+    var asked = Set<PeerAddress>()
+    var answers: [(distance: Data, address: PeerAddress, token: Data?)] = []
+    var peers = Set<PeerAddress>()
+
+    mutating func add(_ address: PeerAddress, id: Data?) {
+      guard !asked.contains(address), waiting[address] == nil else { return }
+      waiting[address] = id.map { DHTNode.xor($0, target) } ?? Data(repeating: 0xFF, count: 20)
+    }
+
+    mutating func answered(_ address: PeerAddress, id: Data, token: Data?) {
+      answers.append((DHTNode.xor(id, target), address, token))
+      answers.sort { $0.distance.lexicographicallyPrecedes($1.distance) }
+    }
+
+    /// The closest node to ask next, or nil once the closest known nodes have all answered.
+    mutating func next() -> PeerAddress? {
+      guard asked.count < 100, peers.count < 300,
+        let closest = waiting.min(by: { $0.value.lexicographicallyPrecedes($1.value) }),
+        answers.count < k || closest.value.lexicographicallyPrecedes(answers[k - 1].distance)
+      else { return nil }
+      waiting[closest.key] = nil
+      asked.insert(closest.key)
+      return closest.key
+    }
   }
 
   private func lookup(
-    target: Data, method: String, seeds: [PeerAddress], announcePort: UInt16?, infoHash: Data?
-  ) async -> [PeerAddress] {
-    struct Candidate: Hashable {
-      var id: Data?
-      var address: PeerAddress
-    }
-    var shortlist: [Candidate] = closestNodes(to: target, count: 16).map { Candidate(id: $0.id, address: $0.address) }
-    shortlist += seeds.map { Candidate(id: nil, address: $0) }
-    var queried = Set<PeerAddress>()
-    var responders: [(id: Data, address: PeerAddress, token: Data?)] = []
-    var peers = Set<PeerAddress>()
+    target: Data, method: String, seeds: [PeerAddress], announcePort: UInt16?, infoHash: Data?,
+    found: @Sendable ([PeerAddress]) async -> Void
+  ) async {
+    var start = Search(target: target)
+    for node in closestNodes(to: target, count: 16) { start.add(node.address, id: node.id) }
+    for address in seeds { start.add(address, id: nil) }
+    let arguments: [Data: BencodeValue] =
+      method == "get_peers" ? [Data("info_hash".utf8): .bytes(target)] : [Data("target".utf8): .bytes(target)]
 
-    func distance(_ candidate: Candidate) -> Data {
-      guard let id = candidate.id else { return Data(repeating: 0xFF, count: 20) }
-      return Self.xor(id, target)
-    }
-
-    for _ in 0..<24 {
-      let batch = shortlist
-        .filter { !queried.contains($0.address) }
-        .sorted { distance($0).lexicographicallyPrecedes(distance($1)) }
-        .prefix(Self.alpha)
-      guard !batch.isEmpty else { break }
-      for candidate in batch { queried.insert(candidate.address) }
-
-      let arguments: [Data: BencodeValue] =
-        method == "get_peers" ? [Data("info_hash".utf8): .bytes(target)] : [Data("target".utf8): .bytes(target)]
-      let replies = await withTaskGroup(of: (PeerAddress, BencodeValue?).self) { group in
-        for candidate in batch {
-          group.addTask { (candidate.address, await self.query(candidate.address, method, arguments)) }
+    // A new question goes out whenever an answer arrives, rather than waiting for the slowest.
+    let answers = await withTaskGroup(of: (PeerAddress, BencodeValue?).self) { [start] group in
+      var search = start
+      var pending = 0
+      while true {
+        while pending < Self.alpha, let address = search.next() {
+          pending += 1
+          group.addTask { (address, await self.query(address, method, arguments)) }
         }
-        var results: [(PeerAddress, BencodeValue?)] = []
-        for await result in group { results.append(result) }
-        return results
-      }
-
-      var improved = false
-      let bestBefore = responders.map { Self.xor($0.id, target) }.min { $0.lexicographicallyPrecedes($1) }
-      for (address, reply) in replies {
+        guard let (address, reply) = await group.next() else { break }
+        pending -= 1
         guard let reply, let id = reply["id"]?.data, id.count == 20 else { continue }
-        responders.append((id, address, reply["token"]?.data))
-        if let bestBefore, Self.xor(id, target).lexicographicallyPrecedes(bestBefore) { improved = true }
-        if bestBefore == nil { improved = true }
-        for node in Self.parseNodes(reply["nodes"]?.data ?? Data()) where !queried.contains(node.address) {
-          let candidate = Candidate(id: node.id, address: node.address)
-          if !shortlist.contains(candidate) { shortlist.append(candidate) }
-        }
+        search.answered(address, id: id, token: reply["token"]?.data)
+        for node in Self.parseNodes(reply["nodes"]?.data ?? Data()) { search.add(node.address, id: node.id) }
+        var new: [PeerAddress] = []
         for value in reply["values"]?.list ?? [] {
-          if let data = value.data { PeerAddress.parseCompact(data).filter(\.isValidPeer).forEach { peers.insert($0) } }
+          guard let data = value.data else { continue }
+          for peer in PeerAddress.parseCompact(data) where peer.isValidPeer && search.peers.insert(peer).inserted { new.append(peer) }
         }
+        if !new.isEmpty { await found(new) }
       }
-      // Stop once the closest known nodes have all answered and no closer node appeared.
-      let closestUnqueried = shortlist.filter { !queried.contains($0.address) }
-        .map(distance).min { $0.lexicographicallyPrecedes($1) }
-      let worstOfBest = responders.map { Self.xor($0.id, target) }
-        .sorted { $0.lexicographicallyPrecedes($1) }.prefix(Self.k).last
-      if !improved, let closestUnqueried, let worstOfBest, !closestUnqueried.lexicographicallyPrecedes(worstOfBest) {
-        break
-      }
-      if peers.count >= 300 { break }
+      return search.answers
     }
 
     if let announcePort, let infoHash {
-      let targets = responders.filter { $0.token != nil }
-        .sorted { Self.xor($0.id, target).lexicographicallyPrecedes(Self.xor($1.id, target)) }
-        .prefix(Self.k)
-      for node in targets {
+      for node in answers.filter({ $0.token != nil }).prefix(Self.k) {
         let args: [Data: BencodeValue] = [
           Data("info_hash".utf8): .bytes(infoHash), Data("port".utf8): .int(Int(announcePort)),
           Data("token".utf8): .bytes(node.token!), Data("implied_port".utf8): 0,
@@ -180,7 +185,6 @@ actor DHTNode {
         Task { _ = await self.query(node.address, "announce_peer", args) }
       }
     }
-    return Array(peers)
   }
 
   // MARK: Messaging

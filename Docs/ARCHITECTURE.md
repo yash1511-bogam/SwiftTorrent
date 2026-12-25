@@ -47,8 +47,9 @@ SwiftTorrent.app ─────────────── SwiftUI + AppKit 
 - **Encryption** — Message Stream Encryption (768-bit Diffie-Hellman via a small Montgomery
   implementation, RC4 with discard), incoming and outgoing; modes Prefer / Require / Disabled.
 - **Trackers** — HTTP(S) with compact IPv4/IPv6 peers (BEP 3/7/23) and UDP (BEP 15) with
-  connection-ID caching and retransmission; BEP 12 tiers announced in parallel with back-off.
-- **DHT** — BEP 5 node: XOR routing table, iterative `get_peers` lookups, token-validated
+  connection-ID caching and retransmission; BEP 12 tiers announced in parallel with back-off. Peers are
+  used as each tracker answers, and `NSAllowsArbitraryLoads` lets the app reach `http://` trackers.
+- **DHT** — BEP 5 node: XOR routing table, iterative `get_peers` lookups that hand peers over as they're found, token-validated
   `announce_peer`, responses to incoming queries, routing table persisted across launches.
 - **Local Peer Discovery** — BEP 14 multicast announcements for public torrents.
 - **Storage** — `pread`/`pwrite` with a bounded descriptor cache; padding never touches disk; moves,

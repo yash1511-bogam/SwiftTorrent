@@ -742,6 +742,8 @@ public actor TorrentSession {
     let channel = TCPChannel(accepted: connection)
     do {
       try await channel.open(timeout: .seconds(10))
+      let limit = channel.closeAfter(.seconds(15))
+      defer { limit.cancel() }
       let first = try await channel.receive(exactly: 20)
       let transport: PeerTransport
       let handshake: Handshake

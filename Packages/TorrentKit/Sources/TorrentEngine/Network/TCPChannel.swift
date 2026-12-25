@@ -40,12 +40,11 @@ final class TCPChannel: Sendable {
     tcp.enableKeepalive = true
     tcp.keepaliveIdle = 120
     let parameters = NWParameters(tls: nil, tcp: tcp)
-    parameters.serviceClass = .background
     return parameters
   }
 
   /// An outgoing connection.
-  init(to address: PeerAddress, timeout: Int = 10) {
+  init(to address: PeerAddress, timeout: Int = 8) {
     connection = NWConnection(to: address.endpoint, using: Self.parameters(timeout: timeout))
     queue = DispatchQueue(label: "SwiftTorrent.tcp", qos: .utility)
   }
@@ -59,7 +58,7 @@ final class TCPChannel: Sendable {
   var remoteAddress: PeerAddress? { PeerAddress(endpoint: connection.endpoint) }
 
   /// Starts the connection and waits until it is ready.
-  func open(timeout: Duration = .seconds(12)) async throws {
+  func open(timeout: Duration = .seconds(9)) async throws {
     connection.stateUpdateHandler = { [weak self] state in
       guard let self else { return }
       switch state {
@@ -162,6 +161,15 @@ final class TCPChannel: Sendable {
             continuation.resume()
           }
         })
+    }
+  }
+
+  /// Closes the connection unless the returned task is cancelled in time. Without this, someone who
+  /// accepts a connection but never says anything would hold on to it forever.
+  func closeAfter(_ timeout: Duration) -> Task<Void, Never> {
+    Task { [weak self] in
+      guard (try? await Task.sleep(for: timeout)) != nil else { return }
+      self?.close()
     }
   }
 

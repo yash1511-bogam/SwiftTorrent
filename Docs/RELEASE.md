@@ -49,9 +49,13 @@ The script:
 It doesn't publish anything.
 
 ## 4. Updates
-SwiftTorrent updates itself with [Sparkle](https://sparkle-project.org). It reads `appcast.xml` from
-the newest GitHub release, checks the download against a public key built into the app, and installs
-it. Until both settings below are filled in, updates stay off and Settings says so.
+Check for Updates looks at the releases of `UPDATE_GITHUB_REPOSITORY`, compares version and build
+number, and offers the newest disk image. That works without a signing key, but the person installs the
+update by hand.
+
+With a signing key, SwiftTorrent updates itself with [Sparkle](https://sparkle-project.org) instead. It
+reads `appcast.xml` from the newest GitHub release, checks the download against a public key built into
+the app, and installs it.
 
 ### Set up once
 1. Build the project once so Xcode downloads Sparkle, then run its `generate_keys` tool. Right-click
@@ -84,8 +88,7 @@ the links to their source code. Before a release, check for a newer yt-dlp.
 Every push to `main` runs `.github/workflows/build.yml` on an Apple silicon Mac: it runs the tests,
 builds with `Scripts/package-ci.sh` and adds a disk image to Releases, named after the version and the
 run's number. These builds are for Apple silicon only and aren't notarized, so macOS asks people to
-allow them in System Settings › Privacy & Security. They aren't marked as the latest release, so they
-never become an update for people who have the app.
+allow them in System Settings › Privacy & Security. Check for Updates offers them by their build number.
 
 Compiled code, packages and the media tools are cached between runs, so a push only compiles what
 changed. To start over, delete the caches under Actions › Caches.
@@ -95,7 +98,7 @@ To try it on your Mac: `Scripts/package-ci.sh 1`.
 ## 5. Mac App Store
 The App Store installs updates itself and doesn't accept apps with their own updater, or programs that
 run outside the sandbox. Before archiving for it, remove:
-- the Sparkle package, `App/Integration/Updates`, the `SU…` keys in `App/Info.plist` and the
+- the Sparkle package, `App/Integration/Updates`, the `SU…` and `UpdateRepository` keys in `App/Info.plist` and the
   `-spks`/`-spki` exceptions in `App/SwiftTorrent.entitlements`;
 - the SwiftTorrent Media Service target, and Video & Audio with it.
 

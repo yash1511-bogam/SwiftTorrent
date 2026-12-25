@@ -16,7 +16,7 @@ struct TransferCommands: Commands {
 
     CommandGroup(after: .appInfo) {
       Button("Check for Updates…") { updates.checkForUpdates() }
-        .disabled(!updates.canCheck)
+        .disabled(updates.isChecking)
     }
 
     CommandGroup(replacing: .appSettings) {

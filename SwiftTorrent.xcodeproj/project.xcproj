@@ -151,7 +151,7 @@
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SUPPORTED_PLATFORMS": "macosx",
         "SUPPORTS_MACCATALYST": "NO",
-        "UPDATE_GITHUB_REPOSITORY": "",
+        "UPDATE_GITHUB_REPOSITORY": "yash1511-bogam/SwiftTorrent",
         "UPDATE_PUBLIC_KEY": "",
       },
     }, {

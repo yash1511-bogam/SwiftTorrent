@@ -386,26 +386,27 @@ actor TrackerAnnouncer {
   }
 
   /// Announces to tiers whose interval has elapsed (or every tier when `event` is set).
-  /// Returns the peers discovered.
+  /// Hands over each tier's peers as soon as it answers, so a dead tracker, which can take half a
+  /// minute to give up on, doesn't hold back the others.
   func announceDue(
     infoHash: Data, peerID: Data, port: UInt16, uploaded: Int64, downloaded: Int64, left: Int64,
-    event: TrackerEvent, numWant: Int
-  ) async -> [PeerAddress] {
+    event: TrackerEvent, numWant: Int, found: @escaping @Sendable ([PeerAddress]) async -> Void = { _ in }
+  ) async {
     let now = ContinuousClock.now
     let due = tiers.indices.filter { event != .none || (nextAnnounce[$0] ?? now) <= now }
-    guard !due.isEmpty else { return [] }
+    guard !due.isEmpty else { return }
     for tier in due { nextAnnounce[tier] = now + .seconds(60) }  // guard against overlapping announces
     let request = AnnounceRequest(
       infoHash: infoHash, peerID: peerID, port: port, uploaded: uploaded, downloaded: downloaded,
       left: left, event: event, numWant: event == .stopped ? 0 : numWant, key: key)
-    return await withTaskGroup(of: [PeerAddress].self) { group in
+    await withTaskGroup(of: Void.self) { group in
       for tier in due {
         let urls = tiers[tier]
-        group.addTask { await self.announce(tier: tier, urls: urls, request: request) }
+        group.addTask {
+          let peers = await self.announce(tier: tier, urls: urls, request: request)
+          if !peers.isEmpty { await found(peers) }
+        }
       }
-      var peers: [PeerAddress] = []
-      for await found in group { peers += found }
-      return peers
     }
   }
 

@@ -72,6 +72,10 @@ actor TorrentController {
   private var resumeDirty = false
   private var selectedFiles: Set<Int>?
 
+  /// How many addresses to try at once. Most of those a swarm hands out no longer answer, so a low
+  /// number would spend minutes waiting for them.
+  private static let maxConnecting = 40
+
   private struct Candidate {
     var source: PeerSource
     var failures = 0
@@ -210,7 +214,7 @@ actor TorrentController {
       let request = announceParameters(event: .stopped)
       let trackers = self.trackers
       announcement = Task {
-        _ = await trackers.announceDue(
+        await trackers.announceDue(
           infoHash: request.infoHash, peerID: request.peerID, port: request.port, uploaded: request.uploaded,
           downloaded: request.downloaded, left: request.left, event: .stopped, numWant: 0)
       }
@@ -296,14 +300,15 @@ actor TorrentController {
     if !isAnnouncing { announce(event: .none) }
     let peerCount = peers.count
     if let dht = environment.dht, !isPrivate, environment.configuration().dhtEnabled,
-      lastDHT == nil || now - lastDHT! > .seconds(peerCount < 10 ? 300 : 900)
+      lastDHT == nil || now - lastDHT! > .seconds(peerCount == 0 ? 60 : peerCount < 10 ? 300 : 900)
     {
       lastDHT = now
       let hash = infoHashes.wire
       let port = environment.listenPort()
       Task { [weak self] in
-        let found = await dht.getPeers(infoHash: hash, announcePort: port)
-        await self?.addCandidates(found, source: .dht)
+        await dht.getPeers(infoHash: hash, announcePort: port) { [weak self] found in
+          await self?.addCandidates(found, source: .dht)
+        }
       }
     }
     if tickCount % 60 == 30, !isPrivate, environment.configuration().pexEnabled { sendPEX() }
@@ -319,6 +324,7 @@ actor TorrentController {
         candidates[address] = Candidate(source: source)
       }
     }
+    connectPeers()
   }
 
   var priority: TransferPriority { TransferPriority(rawValue: resume.priority ?? 2) ?? .normal }
@@ -360,7 +366,7 @@ actor TorrentController {
     Trace.log("connectPeers candidates=\(candidates.count) connecting=\(connecting.count) peers=\(peers.count)")
     let connectedAddresses = Set(peers.values.map(\.address))
     let now = ContinuousClock.now
-    var budget = min(maxPeers - peers.count - connecting.count, 10 - connecting.count)
+    var budget = min(maxPeers - peers.count, Self.maxConnecting) - connecting.count
     guard budget > 0 else { return }
     let ready = candidates.filter {
       $0.value.retryAfter <= now && !connecting.contains($0.key) && !connectedAddresses.contains($0.key)
@@ -382,9 +388,17 @@ actor TorrentController {
     Task.detached(priority: .utility) { [weak self] in
       do {
         let transport = try await Self.openOutgoing(address: address, handshake: ours, encryption: encryption)
-        let theirs = try Handshake.decode(try await transport.read(exactly: Handshake.length))
-        guard hashes.matches(wireHash: theirs.infoHash) else { throw ChannelError.protocolViolation("wrong torrent") }
-        guard theirs.peerID != environment.peerID else { throw ChannelError.protocolViolation("connected to self") }
+        let theirs: Handshake
+        do {
+          let limit = transport.channel.closeAfter(.seconds(10))
+          defer { limit.cancel() }
+          theirs = try Handshake.decode(try await transport.read(exactly: Handshake.length))
+          guard hashes.matches(wireHash: theirs.infoHash) else { throw ChannelError.protocolViolation("wrong torrent") }
+          guard theirs.peerID != environment.peerID else { throw ChannelError.protocolViolation("connected to self") }
+        } catch {
+          transport.close()
+          throw error
+        }
         guard let self else {
           transport.close()
           environment.connections.release()
@@ -404,8 +418,11 @@ actor TorrentController {
   {
     if encryption != .disabled {
       let channel = TCPChannel(to: address)
+      // Someone who can't be reached can't be reached without encryption either.
+      try await channel.open()
+      let limit = channel.closeAfter(.seconds(10))
+      defer { limit.cancel() }
       do {
-        try await channel.open()
         return try await MSE.initiate(
           channel: channel, skey: handshake.infoHash, initialPayload: handshake.encoded(),
           allowPlaintext: encryption == .prefer)
@@ -834,8 +851,9 @@ actor TorrentController {
       guard let handshake = try? ExtensionHandshake(payload: payload) else { return }
       peer.extensions = handshake
       if let client = handshake.client, !client.isEmpty { peer.client = String(client.prefix(40)) }
-      if info == nil, metadata == nil, let size = handshake.metadataSize, size <= 16 * 1024 * 1024,
-        handshake.messageIDs["ut_metadata"] != nil
+      // Whoever answered first may have the size wrong, so it only counts once some of it arrived.
+      if info == nil, metadata?.pieces.contains(where: { $0 != nil }) != true, let size = handshake.metadataSize, size <= 16 * 1024 * 1024,
+        size > 0, size != metadata?.size, handshake.messageIDs["ut_metadata"] != nil
       {
         metadata = MetadataAssembler(size: size)
       }
@@ -851,6 +869,8 @@ actor TorrentController {
     }
   }
 
+  /// Asks for the missing parts of the file list. It's small, and nothing can start without it, so each
+  /// part is asked of up to three people and the fastest one counts.
   private func requestMetadata() {
     guard info == nil, let assembler = metadata else { return }
     let now = ContinuousClock.now
@@ -858,13 +878,17 @@ actor TorrentController {
       guard let id = peer.extensions?.messageIDs["ut_metadata"], peer.extensions?.metadataSize == assembler.size else {
         continue
       }
-      peer.metadataRequests = peer.metadataRequests.filter { now - $0.value < .seconds(20) }
-      guard peer.metadataRequests.count < 2 else { continue }
-      let requestedElsewhere = Set(peers.values.flatMap { $0.metadataRequests.keys })
-      guard let piece = assembler.pieces.indices.first(where: { assembler.pieces[$0] == nil && !requestedElsewhere.contains($0) })
-      else { break }
-      peer.metadataRequests[piece] = now
-      peer.send(.extended(id: id, payload: MetadataMessage.request(piece: piece).encoded()))
+      peer.metadataRequests = peer.metadataRequests.filter { now - $0.value < .seconds(10) }
+      while peer.metadataRequests.count < 4 {
+        let asked = peers.values.flatMap { $0.metadataRequests.keys }.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+        guard
+          let piece = assembler.pieces.indices
+            .filter({ assembler.pieces[$0] == nil && peer.metadataRequests[$0] == nil && asked[$0, default: 0] < 3 })
+            .min(by: { (asked[$0, default: 0], $0) < (asked[$1, default: 0], $1) })
+        else { break }
+        peer.metadataRequests[piece] = now
+        peer.send(.extended(id: id, payload: MetadataMessage.request(piece: piece).encoded()))
+      }
     }
   }
 
@@ -945,7 +969,7 @@ actor TorrentController {
     return AnnounceRequest(
       infoHash: infoHashes.wire, peerID: environment.peerID, port: environment.listenPort(),
       uploaded: resume.uploadedTotal, downloaded: resume.downloadedTotal, left: left, event: event,
-      numWant: peers.count < maxPeers / 2 ? 80 : 30, key: 0)
+      numWant: peers.count < maxPeers / 2 ? 200 : 30, key: 0)
   }
 
   private func announce(event: TrackerEvent) {
@@ -954,18 +978,24 @@ actor TorrentController {
     let request = announceParameters(event: event)
     let trackers = self.trackers
     Task { [weak self] in
-      let found = await trackers.announceDue(
+      await trackers.announceDue(
         infoHash: request.infoHash, peerID: request.peerID, port: request.port, uploaded: request.uploaded,
-        downloaded: request.downloaded, left: request.left, event: event, numWant: request.numWant)
-      let swarm = await trackers.swarmCounts
-      await self?.announceFinished(found, swarm: swarm)
+        downloaded: request.downloaded, left: request.left, event: event, numWant: request.numWant
+      ) { [weak self] found in
+        await self?.trackerAnswered(found, swarm: trackers.swarmCounts)
+      }
+      await self?.announceFinished(swarm: trackers.swarmCounts)
     }
   }
 
-  private func announceFinished(_ found: [PeerAddress], swarm: (seeders: Int?, leechers: Int?)) {
-    isAnnouncing = false
+  private func trackerAnswered(_ found: [PeerAddress], swarm: (seeders: Int?, leechers: Int?)) {
     self.swarm = swarm
     addCandidates(found, source: .tracker)
+  }
+
+  private func announceFinished(swarm: (seeders: Int?, leechers: Int?)) {
+    isAnnouncing = false
+    self.swarm = swarm
   }
 
   func reannounce() async {

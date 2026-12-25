@@ -224,16 +224,17 @@ private struct SoftwareUpdateSection: View {
     @Bindable var updates = updates
     CardSection {
       Toggle("Automatically check for updates", isOn: $updates.checksAutomatically)
-        .disabled(!updates.isConfigured)
-      Toggle("Automatically download and install updates", isOn: $updates.installsAutomatically)
-        .disabled(!updates.isConfigured || !updates.checksAutomatically)
+      if updates.installsUpdates {
+        Toggle("Automatically download and install updates", isOn: $updates.installsAutomatically)
+          .disabled(!updates.checksAutomatically)
+      }
       LabeledContent {
         if let update = updates.available {
           Button(update.isReadyToInstall ? "Restart to Update" : "Update…", action: updates.checkForUpdates)
             .buttonStyle(.borderedProminent)
         } else {
           Button("Check for Updates…", action: updates.checkForUpdates)
-            .disabled(!updates.canCheck)
+            .disabled(updates.isChecking)
         }
       } label: {
         if let update = updates.available {
@@ -249,8 +250,8 @@ private struct SoftwareUpdateSection: View {
     } header: {
       Text("Software Update")
     } footer: {
-      if !updates.isConfigured {
-        Text("This build doesn’t have an update source yet.").foregroundStyle(.secondary)
+      if !updates.installsUpdates {
+        Text("New versions are downloaded from SwiftTorrent’s page on GitHub.").foregroundStyle(.secondary)
       } else if updates.installsAutomatically {
         Text("Updates install when you quit SwiftTorrent.").foregroundStyle(.secondary)
       }

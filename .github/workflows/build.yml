@@ -138,8 +138,8 @@ jobs:
             echo
             echo "This automatic build isn't notarized by Apple. The first time you open it, macOS blocks it: go to System Settings › Privacy & Security and click **Open Anyway**."
           } > notes.md
-          # Not marked as the latest release: that's where the app looks for updates, and only
-          # Scripts/package-release.sh makes those.
+          # Not marked as the latest release: apps with a signing key get their updates from that one, and only
+          # Scripts/package-release.sh makes those. Check for Updates finds this one by its build number.
           gh release create "v$version-build.$GITHUB_RUN_NUMBER" ./*.dmg ./*.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "SwiftTorrent $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest=false
