@@ -41,6 +41,7 @@ public actor TorrentSession {
   private var controllers: [TorrentID: TorrentController] = [:]
   private var order: [TorrentID] = []
   private let database: ResumeDatabase
+  private let destinations = Locked<@Sendable (String) -> TorrentDestinationResult>({ _ in .unavailable(message: "") })
   private let peerID = PeerIdentity.generate()
   private let globalDownload = RateLimiter()
   private let globalUpload = RateLimiter()
@@ -66,6 +67,16 @@ public actor TorrentSession {
     connections = ConnectionBudget(limit: configuration.maxConnections)
     database = ResumeDatabase(url: databaseURL)
     (events, eventContinuation) = AsyncStream<SessionEvent>.makeStream(bufferingPolicy: .bufferingNewest(100))
+  }
+
+  /// Tells how to reach the places that torrents can go to instead of this Mac. Call it before `start`.
+  public nonisolated func setDestinations(_ find: @escaping @Sendable (String) -> TorrentDestinationResult) {
+    destinations.withLock { $0 = find }
+  }
+
+  /// Looks for the places that these torrents go to again. Those whose place is gone stop, and say why.
+  public func destinationsChanged(for ids: [TorrentID]) async {
+    for id in ids { await controllers[id]?.destinationChanged() }
   }
 
   public var configuration: SessionConfiguration { configurationBox.withLock { $0 } }
@@ -189,7 +200,7 @@ public actor TorrentSession {
     register(controller, id: id, wire: metainfo.info.infoHashes)
     await database.save(id: id, metainfo: data, rawInfo: nil, resume: resume)
     // Existing data (re-adding a finished download) is found by a quick check.
-    if !options.skipHashCheck, await Self.contentExists(info: metainfo.info, saveDirectory: URL(filePath: resume.savePath)) {
+    if !options.skipHashCheck, options.destination == nil, await Self.contentExists(info: metainfo.info, saveDirectory: URL(filePath: resume.savePath)) {
       await controller.recheck()
     }
     eventContinuation.yield(.added(id))
@@ -225,6 +236,7 @@ public actor TorrentSession {
   private func makeResume(name: String, options: AddTorrentOptions) -> ResumeState {
     let config = configuration
     var resume = ResumeState(name: name, savePath: (options.saveDirectory ?? config.downloadDirectory).path)
+    resume.destination = options.destination
     resume.userState = options.startPaused || !config.startTorrentsAutomatically ? .paused : .active
     resume.sequential = options.sequential
     resume.labels = options.labels
@@ -450,7 +462,8 @@ public actor TorrentSession {
       },
       persist: { id, metainfo, rawInfo, resume in
         await database.save(id: id, metainfo: metainfo, rawInfo: rawInfo, resume: resume)
-      })
+      },
+      destination: { [destinations] id in destinations.withLock { $0 }(id) })
   }
 
   // MARK: Updates

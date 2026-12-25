@@ -38,6 +38,8 @@ final class AppSettings {
   /// Asks for a folder with every download instead of always using `downloadFolder`.
   var asksWhereToSave: Bool { didSet { save(asksWhereToSave, "asksWhereToSave") } }
   var downloadFolderPath: String { didSet { save(downloadFolderPath, "downloadFolderPath"); engineChanged() } }
+  /// Set when downloads go to the cloud instead of `downloadFolder`.
+  var downloadCloud: CloudLocation? { didSet { defaults.set(try? JSONEncoder().encode(downloadCloud), forKey: "downloadCloud") } }
 
   // Connection
   var listenPort: Int { didSet { save(listenPort, "listenPort"); engineChanged() } }
@@ -122,6 +124,7 @@ final class AppSettings {
     confirmRemoval = bool("confirmRemoval", true)
     startAutomatically = bool("startAutomatically", true)
     asksWhereToSave = bool("asksWhereToSave", false)
+    downloadCloud = defaults.data(forKey: "downloadCloud").flatMap { try? JSONDecoder().decode(CloudLocation?.self, from: $0) }
     downloadFolderPath = defaults.string(forKey: "downloadFolderPath") ?? FolderAccess.defaultDownloadsFolder.path
     listenPort = int("listenPort", 51413)
     randomizePort = bool("randomizePort", false)
@@ -180,17 +183,32 @@ final class AppSettings {
 
   var downloadFolder: URL { URL(filePath: downloadFolderPath, directoryHint: .isDirectory) }
 
-  /// Where to save a download that's about to start: the folder picked for it, the usual one, or the
+  /// Where downloads go unless something else is chosen for them.
+  var downloadLocation: SaveLocation {
+    get { downloadCloud.map(SaveLocation.cloud) ?? .folder(downloadFolder) }
+    set {
+      switch newValue {
+      case .folder(let url):
+        downloadFolderPath = url.path
+        downloadCloud = nil
+      case .cloud(let location): downloadCloud = location
+      }
+    }
+  }
+
+  /// Where to save a download that's about to start: the place picked for it, the usual one, or the
   /// answer when the person wants to be asked. Nil means they cancelled.
   /// - Parameters:
-  ///   - picked: The folder shown with the download's options, which may still be the usual one.
+  ///   - picked: The place shown with the download's options, which may still be the usual one.
   ///   - name: What's being downloaded, or nil for several things at once.
-  func folderForDownload(picked: URL? = nil, named name: String?) -> URL? {
-    if let picked, picked.path != downloadFolder.path { return picked }
-    guard asksWhereToSave else { return downloadFolder }
+  func locationForDownload(picked: SaveLocation? = nil, named name: String?) -> SaveLocation? {
+    if let picked, picked != downloadLocation { return picked }
+    // Cloud folders are chosen beforehand: there's nothing on this Mac to pick from.
+    guard asksWhereToSave, downloadCloud == nil else { return downloadLocation }
     return FolderAccess.choose(
       startingAt: downloadFolder,
-      message: name.map { String(localized: "Choose where to save “\($0)”.") } ?? String(localized: "Choose where to save these downloads."))
+      message: name.map { String(localized: "Choose where to save “\($0)”.") } ?? String(localized: "Choose where to save these downloads.")
+    ).map(SaveLocation.folder)
   }
 
   /// The engine's configuration derived from these preferences.

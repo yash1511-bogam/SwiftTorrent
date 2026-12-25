@@ -1,4 +1,5 @@
 import AVKit
+import CloudStorage
 import MediaKit
 import SwiftUI
 import TorrentEngine
@@ -20,6 +21,20 @@ struct StreamRequest: Codable, Hashable {
   init(media item: MediaItem) {
     self.init(torrentID: "", fileIndex: 0, name: item.title)
     mediaID = item.id
+    if item.state == .finished, let location = item.cloud {
+      cloud = location
+      size = item.totalBytes
+    }
+  }
+
+  /// A file in cloud storage.
+  var cloud: CloudLocation?
+  var size: Int64?
+
+  init(cloud item: CloudItem, account: UUID) {
+    self.init(torrentID: "", fileIndex: 0, name: item.name)
+    cloud = CloudLocation(account: account, path: item.path)
+    size = item.size
   }
 }
 
@@ -48,7 +63,9 @@ struct PlayerView: View {
   let request: StreamRequest
 
   var body: some View {
-    if let id = request.mediaID { MediaPlayerView(id: id, name: request.name) } else { StreamPlayerView(request: request) }
+    if let location = request.cloud {
+      CloudPlayerView(location: location, size: request.size, name: request.name)
+    } else if let id = request.mediaID { MediaPlayerView(id: id, name: request.name) } else { StreamPlayerView(request: request) }
   }
 }
 
@@ -122,6 +139,112 @@ struct MediaPlayerView: View {
         if isRetry { problem = error.localizedDescription }
       }
     }
+  }
+}
+
+/// Plays a file from cloud storage, fetching only the part that's being played and a little ahead.
+struct CloudPlayerView: View {
+  @Environment(CloudStore.self) private var cloud
+  let location: CloudLocation
+  let size: Int64?
+  let name: String
+  @State private var player: AVPlayer?
+  @State private var address: URL?
+  @State private var problem: String?
+  /// It arrives fine, but macOS doesn't know the format.
+  @State private var needsOtherApp = false
+  @State private var isBuffering = true
+  @State private var attempt = 0
+
+  var body: some View {
+    ZStack {
+      Color.black.ignoresSafeArea()
+      if let player { PlayerSurface(player: player).ignoresSafeArea() }
+      if needsOtherApp {
+        ContentUnavailableView {
+          Label("Can’t Play This Format", systemImage: "play.rectangle")
+        } description: {
+          Text("macOS can’t play this kind of file, but apps such as IINA and VLC can. They also only fetch what they play. Keep this window open meanwhile.")
+        } actions: {
+          Button("Play in Another App…", action: openInOtherApp)
+        }
+        .foregroundStyle(.white)
+      } else if let problem {
+        ContentUnavailableView {
+          Label("Playback Stopped", systemImage: "exclamationmark.icloud")
+        } description: {
+          Text(problem)
+        } actions: {
+          Button("Try Again") { attempt += 1 }
+        }
+        .foregroundStyle(.white)
+      } else if isBuffering {
+        ProgressView()
+          .controlSize(.large)
+          .padding(20)
+          .glassEffect(.regular, in: .rect(cornerRadius: 18))
+          .accessibilityLabel("Buffering…")
+      }
+    }
+    .navigationTitle(name)
+    .navigationSubtitle(cloud.account(location.account)?.name ?? "")
+    .task(id: attempt) { await play() }
+    .task {
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(300))
+        guard let player else { continue }
+        isBuffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+        if problem == nil, let address, let reason = await cloud.playback.problem(at: address), isBuffering || player.currentItem?.status == .failed {
+          problem = reason.localizedDescription
+          player.pause()
+        }
+      }
+    }
+    .onDisappear {
+      player?.pause()
+      player = nil
+      if let address { Task { await cloud.playback.stop(address) } }
+    }
+  }
+
+  private func play() async {
+    let position = player?.currentTime()
+    problem = nil
+    isBuffering = true
+    do {
+      await cloud.load()
+      guard let drive = cloud.drive(location.account) else { throw CloudError.connectionRemoved }
+      var size = size
+      if size == nil { size = try await drive.list(CloudPath.parent(location.path)).first { $0.path == location.path }?.size }
+      if let address { await cloud.playback.stop(address) }
+      let address = try await cloud.playback.address(for: CloudItem(path: location.path, isFolder: false, size: size), on: drive)
+      self.address = address
+      let asset = AVURLAsset(url: address)
+      guard (try? await asset.load(.isPlayable)) == true else {
+        if let reason = await cloud.playback.problem(at: address) { throw reason }
+        needsOtherApp = true
+        return
+      }
+      let item = AVPlayerItem(asset: asset)
+      item.preferredForwardBufferDuration = 30
+      let player = AVPlayer(playerItem: item)
+      if let position, position.isNumeric { await player.seek(to: position) }
+      self.player = player
+      player.play()
+    } catch is CancellationError {
+    } catch {
+      problem = error.localizedDescription
+    }
+  }
+
+  private func openInOtherApp() {
+    guard let address else { return }
+    let panel = NSOpenPanel()
+    panel.directoryURL = URL(filePath: "/Applications")
+    panel.allowedContentTypes = [.application]
+    panel.prompt = String(localized: "Open")
+    guard panel.runModal() == .OK, let app = panel.url else { return }
+    NSWorkspace.shared.open([address], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
   }
 }
 

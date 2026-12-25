@@ -2,30 +2,6 @@ import SwiftUI
 import TorrentEngine
 import UniformTypeIdentifiers
 
-/// Chooses where downloads go, remembering sandbox access to the chosen folder.
-struct DestinationPicker: View {
-  var title: LocalizedStringKey = "Save To"
-  @Binding var folder: URL
-
-  var body: some View {
-    LabeledContent(title) {
-      HStack(spacing: 6) {
-        Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path))
-          .resizable()
-          .frame(width: 16, height: 16)
-          .accessibilityHidden(true)
-        Text(FileManager.default.displayName(atPath: folder.path))
-          .lineLimit(1)
-          .truncationMode(.middle)
-        Button("Choose…") {
-          if let url = FolderAccess.choose(startingAt: folder) { folder = url }
-        }
-      }
-    }
-    .help(folder.path)
-  }
-}
-
 struct AddTorrentSheet: View {
   @Environment(TorrentStore.self) private var store
   @Environment(AppSettings.self) private var settings
@@ -33,7 +9,7 @@ struct AddTorrentSheet: View {
   let pending: PendingTorrent
 
   @State private var skipped: Set<Int> = []
-  @State private var folder: URL = FolderAccess.defaultDownloadsFolder
+  @State private var location: SaveLocation = .folder(FolderAccess.defaultDownloadsFolder)
   @State private var startNow = true
   @State private var sequential = false
   @State private var priority: TransferPriority = .normal
@@ -99,7 +75,7 @@ struct AddTorrentSheet: View {
         }
 
         Section {
-          DestinationPicker(folder: $folder)
+          DestinationPicker(location: $location)
           Picker("Priority", selection: $priority) {
             ForEach(TransferPriority.ordered) { Text($0.title).tag($0) }
           }
@@ -121,9 +97,9 @@ struct AddTorrentSheet: View {
         }
       }
     }
-    .frame(width: 520, height: info.contentFiles.count > 1 ? 600 : 380)
+    .frame(width: 520, height: info.contentFiles.count > 1 ? 630 : 420)
     .onAppear {
-      folder = settings.downloadFolder
+      location = settings.downloadLocation
       startNow = settings.startAutomatically
     }
   }
@@ -137,9 +113,9 @@ struct AddTorrentSheet: View {
   }
 
   private func add() {
-    guard let folder = settings.folderForDownload(picked: folder, named: info.name) else { return }
+    guard let location = settings.locationForDownload(picked: location, named: info.name) else { return }
     var options = AddTorrentOptions()
-    options.saveDirectory = folder
+    options.save(to: location)
     options.startPaused = !startNow
     options.sequential = sequential
     options.priority = priority
@@ -154,7 +130,7 @@ struct AddMagnetSheet: View {
   @Environment(AppSettings.self) private var settings
   @Environment(\.dismiss) private var dismiss
   @State private var text = ""
-  @State private var folder: URL = FolderAccess.defaultDownloadsFolder
+  @State private var location: SaveLocation = .folder(FolderAccess.defaultDownloadsFolder)
   @State private var startNow = true
   @State private var sequential = false
   @State private var priority: TransferPriority = .normal
@@ -182,7 +158,7 @@ struct AddMagnetSheet: View {
           }
         }
         Section {
-          DestinationPicker(folder: $folder)
+          DestinationPicker(location: $location)
           Picker("Priority", selection: $priority) {
             ForEach(TransferPriority.ordered) { Text($0.title).tag($0) }
           }
@@ -197,9 +173,9 @@ struct AddMagnetSheet: View {
         ToolbarItem(placement: .confirmationAction) {
           Button("Add") {
             let name = links.count == 1 ? (try? MagnetLink(links[0]))?.displayName : nil
-            guard let folder = settings.folderForDownload(picked: folder, named: name) else { return }
+            guard let location = settings.locationForDownload(picked: location, named: name) else { return }
             var options = AddTorrentOptions()
-            options.saveDirectory = folder
+            options.save(to: location)
             options.startPaused = !startNow
             options.sequential = sequential
             options.priority = priority
@@ -210,9 +186,9 @@ struct AddMagnetSheet: View {
         }
       }
     }
-    .frame(width: 520, height: 380)
+    .frame(width: 520, height: 420)
     .onAppear {
-      folder = settings.downloadFolder
+      location = settings.downloadLocation
       startNow = settings.startAutomatically
       if text.isEmpty, let clip = NSPasteboard.general.string(forType: .string), clip.lowercased().hasPrefix("magnet:?") {
         text = clip

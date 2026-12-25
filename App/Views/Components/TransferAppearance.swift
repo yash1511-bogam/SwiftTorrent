@@ -21,7 +21,10 @@ enum TransferStatusText {
   static func describe(_ t: TorrentSnapshot) -> String {
     switch t.activity {
     case .checking: String(localized: "Checking \(Format.percent(t.checkProgress ?? 0))")
+    case .downloading where t.notice != nil: String(localized: "Waiting: \(t.notice ?? "")")
+    case .downloading where t.destination != nil && t.progress >= 0.999: String(localized: "Finishing the upload")
     case .downloading where t.isStalled: String(localized: "Stalled")
+    case .stopped where t.isComplete && t.destination != nil: String(localized: "Saved to the cloud")
     case .downloading:
       t.eta.map { String(localized: "\(Format.eta($0)) remaining") } ?? String(localized: "Downloading")
     case .seeding: String(localized: "Seeding to \(t.connectedPeers) peers")

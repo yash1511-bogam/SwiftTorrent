@@ -53,6 +53,8 @@ public struct PiecePicker: Sendable {
   public var mode: PieceSelectionMode = .rarestFirst
   /// Pieces needed soon by a streaming reader, fetched first and in order.
   public var deadlineWindow: Range<Int>?
+  /// The only pieces that may be asked for now, in order, when there's room for just a few.
+  public var allowedPieces: [Int]?
 
   private enum BlockState: Equatable, Sendable {
     case missing
@@ -161,6 +163,15 @@ public struct PiecePicker: Sendable {
   public mutating func nextRequests(for peer: PeerKey, peerHas: Bitfield, limit: Int) -> [BlockRequest] {
     guard limit > 0, peerHas.count == pieceCount else { return [] }
     var result: [BlockRequest] = []
+
+    if let allowedPieces {
+      for piece in allowedPieces where result.count < limit {
+        guard isWanted(piece), peerHas[piece], !verifying.contains(piece) else { continue }
+        take(from: piece, for: peer, limit: limit, into: &result)
+      }
+      if result.isEmpty { endGame(for: peer, peerHas: peerHas, limit: limit, into: &result) }
+      return result
+    }
 
     // 1. Streaming deadline window.
     if let window = deadlineWindow {

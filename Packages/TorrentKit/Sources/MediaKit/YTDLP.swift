@@ -29,22 +29,27 @@ public enum YTDLP {
 
   /// - Parameter details: A saved lookup of the same link, which saves looking it up again.
   static func downloadArguments(_ job: MediaJob, url: URL, folder: URL, details: URL? = nil) -> [String] {
-    var arguments = [
-      "--no-playlist", "--playlist-items", "1", "--no-simulate", "--no-quiet", "--progress", "--newline", "--no-mtime",
-    ]
+    var arguments = ["--no-playlist", "--playlist-items", "1"] + progressArguments(job)
     arguments += ["--paths", folder.path, "--output", "%(title).150B.%(ext)s"]
     arguments += ["--print", "before_dl:\(OutputParser.total)%(filesize,filesize_approx)s"]
-    arguments += [
-      "--progress-template",
-      "download:\(OutputParser.progress)%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes,progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.format_id)s",
-      "--progress-template", "postprocess:\(OutputParser.processing)%(progress.status)s|%(progress.postprocessor)s",
-    ]
-    if let rate = job.bytesPerSecond, rate > 0 { arguments += ["--limit-rate", String(rate)] }
     arguments += job.options.kind == .video ? videoArguments(job) : audioArguments(job.options)
     // Raw AAC has nowhere to keep a title or artist.
     if job.options.kind == .video || job.options.audioFormat != .aac { arguments += ["--embed-metadata"] }
     arguments += details.map { ["--load-info-json", $0.path] } ?? ["--", url.absoluteString]
     return arguments
+  }
+
+  /// Reports progress the way `OutputParser` reads it, and keeps to a speed limit.
+  static func progressArguments(_ job: MediaJob) -> [String] {
+    let template = [
+      "download:\(OutputParser.progress)%(progress.status)s", "%(progress.downloaded_bytes)s",
+      "%(progress.total_bytes,progress.total_bytes_estimate)s", "%(progress.speed)s", "%(progress.eta)s", "%(info.format_id)s",
+    ].joined(separator: "|")
+    let limit = job.bytesPerSecond.flatMap { $0 > 0 ? ["--limit-rate", String($0)] : nil } ?? []
+    return [
+      "--no-simulate", "--no-quiet", "--progress", "--newline", "--no-mtime", "--progress-template", template, "--progress-template",
+      "postprocess:\(OutputParser.processing)%(progress.status)s|%(progress.postprocessor)s",
+    ] + limit
   }
 
   /// Copies the streams into the chosen container when they fit it, and converts them when they don't.
@@ -255,7 +260,8 @@ struct OutputParser {
   }
 
   private var expected: Int64?
-  private var finished: [String: Int64] = [:]
+  /// What arrived of each format. They come one after another, or at the same time when nothing is saved.
+  private var arrived: [String: Int64] = [:]
   private var fraction: Double = 0
 
   mutating func parse(_ line: String) -> Update? {
@@ -275,8 +281,8 @@ struct OutputParser {
     let partTotal = Double(fields[2]).map { Int64($0) }
     let speed = Double(fields[3]) ?? 0
     let format = fields[5]
-    let earlier = finished.filter { $0.key != format }.values.reduce(0, +)
-    if fields[0] == "finished" { finished[format] = received }
+    let earlier = arrived.filter { $0.key != format }.values.reduce(0, +)
+    arrived[format] = received
     let bytes = earlier + received
     // Sizes can be missing or wrong, so the total is never less than what's known to be coming.
     let total = max(expected ?? 0, earlier + (partTotal ?? 0), bytes)

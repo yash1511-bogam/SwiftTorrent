@@ -78,7 +78,7 @@ actor DiskStorage {
   }
 
   /// Reads bytes of a piece. Returns nil when the data doesn't exist on disk yet.
-  func read(piece: Int, offset: Int = 0, length: Int? = nil) throws -> Data? {
+  func read(piece: Int, offset: Int, length: Int?) throws -> Data? {
     let total = length ?? (layout.pieceSize(piece) - offset)
     var output = Data(count: total)
     var cursor = 0
@@ -96,7 +96,7 @@ actor DiskStorage {
 
   /// Reads and verifies a piece against the torrent's hashes.
   func verify(piece: Int, info: TorrentInfo) -> Bool {
-    guard let data = try? read(piece: piece) else { return false }
+    guard let data = try? read(piece: piece, offset: 0, length: nil) else { return false }
     return info.verify(piece: piece, data: data) ?? false
   }
 

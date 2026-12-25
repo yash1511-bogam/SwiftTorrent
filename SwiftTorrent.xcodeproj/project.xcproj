@@ -123,6 +123,10 @@
           "product-name": "MediaKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "package": "TorrentKit",
+          "product-name": "CloudStorage",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "Sparkle",
           "product-name": "Sparkle",
           "build-phase": { "build-phase": "frameworks" },

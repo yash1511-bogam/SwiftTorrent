@@ -14,6 +14,14 @@ struct TorrentEnvironment: Sendable {
   var emit: @Sendable (SessionEvent) -> Void
   var stateChanged: @Sendable () -> Void
   var persist: @Sendable (TorrentID, Data?, Data?, ResumeState) async -> Void
+  /// Finds the place a torrent's files go to, if they aren't saved on this Mac.
+  var destination: @Sendable (String) -> TorrentDestinationResult
+}
+
+/// Whether a torrent's destination can be used.
+public enum TorrentDestinationResult: Sendable {
+  case ready(any TorrentDestination, isTemporary: @Sendable (any Error) -> Bool)
+  case unavailable(message: String)
 }
 
 /// Drives one torrent: peers, piece selection, verification, uploads and announces.
@@ -30,7 +38,14 @@ actor TorrentController {
   private let environment: TorrentEnvironment
   private let logger: Logger
 
-  private var storage: DiskStorage?
+  private var storage: (any TorrentStorage)?
+  /// The same as `storage` for a torrent whose files go straight to a destination.
+  private var stream: StreamingStorage?
+  private var streamRetry: Task<Void, Never>?
+  private var streamFailures = 0
+  private var streamNotice: String?
+  /// Counts the pieces handed to `stream`, to notice when an answer from it is out of date.
+  private var acceptedPieces = 0
   private var picker: PiecePicker?
   private var filePriorities: [FilePriority] = []
   private var priorityMask: Bitfield?
@@ -142,8 +157,10 @@ actor TorrentController {
 
   private static func prepare(
     info: TorrentInfo, resume: ResumeState, selected: Set<Int>?
-  ) -> (DiskStorage, PiecePicker, [FilePriority]) {
-    let storage = DiskStorage(info: info, saveDirectory: URL(filePath: resume.savePath), renames: resume.renames)
+  ) -> ((any TorrentStorage)?, PiecePicker, [FilePriority]) {
+    // A destination is only opened when the torrent starts.
+    let storage = resume.destination == nil
+      ? DiskStorage(info: info, saveDirectory: URL(filePath: resume.savePath), renames: resume.renames) : nil
     var have: Bitfield?
     if let data = resume.have, resume.pieceCount == info.pieceCount {
       have = Bitfield(bytes: data, count: info.pieceCount)
@@ -168,13 +185,16 @@ actor TorrentController {
   /// Starts transfers. Called by the session's queue manager.
   func start() {
     guard !isRunning, errorMessage == nil else { return }
+    // There's no copy on this Mac to share once everything has arrived at a destination.
+    guard resume.destination == nil || !isFinished else { return }
     isRunning = true
     applyPiecePriorities()
     recomputeWanted()
     log(.info, String(localized: "Started"))
+    beginStream()
     let interrupted = resume.cleanlyStopped == false
     resume.cleanlyStopped = false
-    if interrupted, info != nil, picker?.isFinished == false {
+    if interrupted, info != nil, picker?.isFinished == false, resume.destination == nil {
       recoverInterruptedProgress()
     } else {
       saveResume()
@@ -205,6 +225,9 @@ actor TorrentController {
   func stop(announce: Bool = true) -> Stopping? {
     guard isRunning else { return nil }
     isRunning = false
+    streamRetry?.cancel()
+    streamRetry = nil
+    streamNotice = nil
     tickTask?.cancel()
     tickTask = nil
     for key in Array(peers.keys) { disconnect(key, reason: nil) }
@@ -246,7 +269,114 @@ actor TorrentController {
   var isForceStarted: Bool { resume.forceStart }
   var isFinished: Bool {
     ensurePrepared()
-    return info != nil && (picker?.isFinished ?? false)
+    guard info != nil, picker?.isFinished == true else { return false }
+    return resume.destination == nil || wantedFiles.isSubset(of: resume.stream?.finished ?? [])
+  }
+
+  private var wantedFiles: Set<Int> {
+    guard let info else { return [] }
+    return Set(info.files.indices.filter { !info.files[$0].isPadding && filePriorities[$0] != .skip })
+  }
+
+  // MARK: Destinations
+
+  /// Starts sending to the torrent's destination, once it's known what there is to send.
+  private func beginStream() {
+    guard let destination = resume.destination, isRunning, let info else { return }
+    switch environment.destination(destination) {
+    case .unavailable(let message): fail(message)
+    case .ready(let target, let isTemporary):
+      picker?.allowedPieces = []
+      Task { await openStream(info, target, isTemporary) }
+    }
+  }
+
+  /// The destination was removed, or can be reached in another way now.
+  func destinationChanged() {
+    guard isRunning, resume.destination != nil else { return }
+    if info == nil, let destination = resume.destination, case .unavailable(let message) = environment.destination(destination) {
+      return fail(message)
+    }
+    retryStream()
+  }
+
+  private func openStream(_ info: TorrentInfo, _ target: any TorrentDestination, _ isTemporary: @escaping @Sendable (any Error) -> Bool) async {
+    // An earlier one knows best how far it got.
+    if let stream {
+      await stream.closeAll()
+      resume.stream = await stream.progress
+    }
+    guard isRunning, streamRetry == nil else { return }
+    let stream = StreamingStorage(
+      info: info, destination: target, progress: resume.stream ?? StreamProgress(), renames: resume.renames, isTemporary: isTemporary
+    ) { [weak self] event in
+      Task { await self?.streamChanged(event) }
+    }
+    self.stream = stream
+    storage = stream
+    await stream.begin(wanted: wantedFiles)
+  }
+
+  private func streamChanged(_ event: StreamingStorage.Event) async {
+    guard let stream, isRunning else { return }
+    switch event {
+    case .began:
+      streamNotice = nil
+      picker?.resetHave(await stream.have())
+      recomputeWanted()
+      await updateWindow()
+    case .advanced:
+      streamFailures = 0
+      await updateWindow()
+    case .finished:
+      resume.stream = await stream.progress
+      picker?.resetHave(await stream.sent())
+      recomputeWanted()
+      // An earlier event may already have ended it.
+      guard isRunning, isFinished else { return }
+      finished()
+      resume.userState = .stopped
+      stop()
+    case .failed(let message, let isTemporary):
+      resume.stream = await stream.progress
+      picker?.allowedPieces = []
+      guard isTemporary else { return fail(message) }
+      // Usually the network. Everything that arrived is kept, so it continues from there.
+      streamFailures += 1
+      streamNotice = message
+      log(.warning, message)
+      saveResume()
+      let delay = min(1 << min(streamFailures, 8), 300)
+      streamRetry = Task { [weak self] in
+        try? await Task.sleep(for: .seconds(delay))
+        guard !Task.isCancelled else { return }
+        await self?.retryStream()
+      }
+    }
+    environment.stateChanged()
+  }
+
+  private func retryStream() {
+    streamRetry?.cancel()
+    streamRetry = nil
+    beginStream()
+  }
+
+  /// Asks for the pieces the destination needs next.
+  private func updateWindow() async {
+    guard let stream else { return }
+    let before = acceptedPieces
+    let window = await stream.window()
+    resume.stream = await stream.progress
+    guard picker != nil else { return }
+    // Something else was handed over meanwhile, and will lead to another update.
+    if before == acceptedPieces { for piece in window where picker!.have[piece] { picker!.setHave(piece, false) } }
+    picker!.allowedPieces = window
+    resumeDirty = true
+    for peer in peers.values {
+      updateInterest(peer)
+      fillRequests(peer)
+    }
   }
   var hasError: Bool { errorMessage != nil }
   var ratio: Double {
@@ -486,7 +616,8 @@ actor TorrentController {
         pexEnabled: config.pexEnabled && !isPrivate, uploadOnly: isFinished)
       peer.send(.extended(id: 0, payload: ext.encoded()))
     }
-    if let picker {
+    // With nothing kept on this Mac, there's nothing to offer.
+    if let picker, resume.destination == nil {
       if picker.have.isComplete, peer.supportsFast {
         peer.send(.haveAll)
       } else if picker.have.isEmpty {
@@ -556,7 +687,7 @@ actor TorrentController {
       // Use a free upload slot right away instead of waiting for the next rechoke.
       let unchoked = peers.values.filter { !$0.amChoking }.count
       let slots = max(Int(Double(environment.configuration().uploadSlotsPerTorrent) * priority.connectionScale), 1)
-      if peer.amChoking, unchoked < slots, picker?.have.isEmpty == false {
+      if peer.amChoking, unchoked < slots, picker?.have.isEmpty == false, resume.destination == nil {
         peer.amChoking = false
         peer.send(.unchoke)
       }
@@ -714,16 +845,20 @@ actor TorrentController {
     } else {
       passed = await storage.verify(piece: piece, info: info)
     }
+    if passed, let stream {
+      acceptedPieces += 1
+      await stream.accept(piece: piece)
+    }
     guard picker != nil else { return }
     if passed {
       picker!.markVerified(piece)
       if (priorityMask?[piece] ?? false) { haveWantedBytes += Int64(info.pieceSize(piece)) }
       resumeDirty = true
       for peer in peers.values {
-        peer.send(.have(piece))
+        if stream == nil { peer.send(.have(piece)) }
         if peer.amInterested, peer.bitfield?[piece] == true { updateInterest(peer) }
       }
-      if picker!.isFinished { finished() }
+      if picker!.isFinished, stream == nil { finished() }
     } else {
       let contributors = picker!.markFailed(piece)
       hashFailures += 1
@@ -795,7 +930,7 @@ actor TorrentController {
     }
   }
 
-  private func nextUpload(_ key: PeerKey) -> (BlockRequest, DiskStorage)? {
+  private func nextUpload(_ key: PeerKey) -> (BlockRequest, any TorrentStorage)? {
     guard isRunning, let peer = peers[key], !peer.amChoking, !peer.uploadQueue.isEmpty, let storage else { return nil }
     return (peer.uploadQueue.removeFirst(), storage)
   }
@@ -816,6 +951,7 @@ actor TorrentController {
   /// Tit-for-tat: unchoke the peers giving us the most (or, when seeding, those we serve
   /// fastest), plus one rotating optimistic slot so new peers get a chance.
   private func rechoke() {
+    guard resume.destination == nil else { return }
     let slots = max(Int(Double(environment.configuration().uploadSlotsPerTorrent) * priority.connectionScale), 1)
     let seeding = isFinished
     let interested = peers.values.filter(\.peerInterested)
@@ -945,7 +1081,8 @@ actor TorrentController {
     environment.emit(.metadataReceived(id, name: parsed.name))
     saveResume(includeMetainfo: true)
     let wanted = Set(filePriorities.indices.filter { filePriorities[$0] != .skip })
-    Task { await storage.materializeEmptyFiles(wanted: wanted) }
+    Task { await storage?.materializeEmptyFiles(wanted: wanted) }
+    beginStream()
     for peer in peers.values { applyPendingAvailability(peer) }
     environment.stateChanged()
   }
@@ -1030,6 +1167,10 @@ actor TorrentController {
     }
     applyPiecePriorities()
     recomputeWanted()
+    if let stream {
+      let wanted = wantedFiles
+      Task { await stream.change(wanted: wanted) }
+    }
     peers.values.forEach(updateInterest)
     resumeDirty = true
     saveResume()
@@ -1082,6 +1223,7 @@ actor TorrentController {
   }
 
   func move(to directory: URL) async throws {
+    guard resume.destination == nil else { return }
     let wasRunning = isRunning
     if wasRunning { stop(announce: false) }
     try await storage?.move(to: directory)
@@ -1101,6 +1243,10 @@ actor TorrentController {
     }
     for address in resume.peers where candidates[address] == nil { candidates[address] = Candidate(source: .resume) }
     lastDHT = nil
+    if streamNotice != nil {
+      streamFailures = 0
+      retryStream()
+    }
     await trackers.resetBackoff()
     log(.info, String(localized: "Network restored; reconnecting"))
     announce(event: .none)
@@ -1136,7 +1282,7 @@ actor TorrentController {
 
   /// Re-verifies all data on disk.
   func recheck() {
-    guard let info, let storage, checkTask == nil else { return }
+    guard let info, let storage, checkTask == nil, resume.destination == nil else { return }
     for key in Array(peers.keys) { disconnect(key, reason: "rechecking") }
     checkProgress = 0
     errorMessage = nil
@@ -1176,7 +1322,7 @@ actor TorrentController {
 
   /// Prioritizes the bytes a media player is about to read.
   func focusStreaming(file index: Int, offset: Int64, windowBytes: Int64 = 24 * 1024 * 1024) {
-    guard let info, var picker, info.files.indices.contains(index) else { return }
+    guard resume.destination == nil, let info, var picker, info.files.indices.contains(index) else { return }
     let layout = StorageLayout(info: info)
     let first = layout.piece(forFile: index, offset: offset)
     let last = layout.piece(forFile: index, offset: min(offset + windowBytes, info.files[index].length - 1))
@@ -1291,12 +1437,22 @@ actor TorrentController {
     let id = self.id
     let persist = environment.persist
     let storage = self.storage
+    let stream = self.stream
     return Task {
       // Make the verified data durable before recording it as downloaded.
       await storage?.flush()
-      await persist(id, metainfo, nil, state)
+      await persist(id, metainfo, nil, await Self.adding(stream, to: state))
       if thenClose { await storage?.closeAll() }
     }
+  }
+
+  /// Records what safely arrived at a destination. Pieces waiting in memory don't count.
+  private static func adding(_ stream: StreamingStorage?, to resume: ResumeState) async -> ResumeState {
+    guard let stream else { return resume }
+    var resume = resume
+    resume.stream = await stream.remember()
+    resume.have = await stream.sent().bytes
+    return resume
   }
 
   /// Flushes data and writes progress, returning once both are on disk (used at quit).
@@ -1309,7 +1465,7 @@ actor TorrentController {
     resume.magnetURI = currentMagnet
     resume.errorMessage = errorMessage
     await storage?.flush()
-    await environment.persist(id, metainfoData, nil, resume)
+    await environment.persist(id, metainfoData, nil, await Self.adding(stream, to: resume))
     await storage?.closeAll()
   }
 
@@ -1352,12 +1508,14 @@ actor TorrentController {
     var up = uploadMeter
     let downloadRate = isRunning ? down.rate() : 0
     let uploadRate = isRunning ? up.rate() : 0
-    let progress = info == nil ? 0 : (wantedPieceBytes == 0 ? 1 : Double(haveWantedBytes) / Double(wantedPieceBytes))
+    var progress = info == nil ? 0 : (wantedPieceBytes == 0 ? 1 : Double(haveWantedBytes) / Double(wantedPieceBytes))
+    // It's done when the last file has arrived, not when it's been downloaded.
+    if resume.destination != nil, !isFinished { progress = min(progress, 0.999) }
     let remaining = max(wantedPieceBytes - haveWantedBytes, 0)
     let eta: TimeInterval? = (activity == .downloading && downloadRate > 512) ? Double(remaining) / downloadRate : nil
     let seeds = peers.values.filter(\.isSeed).count
     let totalSize = info?.totalSize ?? 0
-    return TorrentSnapshot(
+    var snapshot = TorrentSnapshot(
       id: id, name: resume.name, activity: activity, hasMetadata: info != nil, progress: min(progress, 1),
       checkProgress: checkProgress, wantedSize: wantedFileBytes, totalSize: totalSize,
       completedSize: min(Int64(progress * Double(wantedFileBytes)), wantedFileBytes),
@@ -1373,6 +1531,9 @@ actor TorrentController {
       availability: picker?.distributedCopies ?? 0, infoHashV1: infoHashes.v1?.hexString, infoHashV2: infoHashes.v2?.hexString,
       version: info?.version, downloadLimit: resume.downloadLimit, uploadLimit: resume.uploadLimit, magnetURI: currentMagnet,
       priority: priority, ratioLimit: ratioLimit)
+    snapshot.destination = resume.destination
+    snapshot.notice = streamNotice
+    return snapshot
   }
 
   func details() async -> TorrentDetails {
@@ -1416,6 +1577,6 @@ actor TorrentController {
       trackers: await trackers.allStatuses, pieces: pieces, events: events.reversed(), speedHistory: speedHistory,
       comment: trackersFromMetainfo?.comment, createdBy: trackersFromMetainfo?.createdBy,
       creationDate: trackersFromMetainfo?.creationDate, pieceLength: info?.pieceLength,
-      contentURL: await storage?.contentURL, wastedBytes: wastedBytes, hashFailures: hashFailures)
+      contentURL: resume.destination == nil ? await storage?.contentURL : nil, wastedBytes: wastedBytes, hashFailures: hashFailures)
   }
 }

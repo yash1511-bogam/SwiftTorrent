@@ -99,7 +99,7 @@ private struct MediaRow: View {
     switch item.state {
     case .finished:
       playButton
-      Button("Show in Finder", systemImage: "folder") { media.reveal(item) }.help("Show in Finder")
+      revealButton.help(item.cloud == nil ? "Show in Finder" : "Show in Cloud Storage")
     case .paused, .failed:
       resumeButton.help(item.state == .failed ? "Try Again" : "Resume")
     default:
@@ -111,9 +111,13 @@ private struct MediaRow: View {
 
   @ViewBuilder private var menu: some View {
     if item.state == .finished {
-      Button("Open", systemImage: "play") { media.open(item) }
-      OpenWithMenu(item: item)
-      Button("Show in Finder", systemImage: "folder") { media.reveal(item) }
+      if item.cloud == nil {
+        Button("Open", systemImage: "play") { media.open(item) }
+        OpenWithMenu(item: item)
+      } else {
+        Button("Play", systemImage: "play", action: play)
+      }
+      revealButton
     } else if canStream {
       Button("Play Now", systemImage: "play", action: play)
     }
@@ -142,7 +146,15 @@ private struct MediaRow: View {
 
   /// A finished file opens in the person's own player. Before that, SwiftTorrent plays it from the site.
   private func play() {
-    if item.state == .finished { media.open(item) } else if canStream { openWindow(id: "player", value: StreamRequest(media: item)) }
+    if item.state == .finished, item.cloud == nil { media.open(item) } else if canStream || item.state == .finished { openWindow(id: "player", value: StreamRequest(media: item)) }
+  }
+
+  private var revealButton: some View {
+    Button(
+      item.cloud == nil ? "Show in Finder" : "Show in Cloud Storage", systemImage: item.cloud == nil ? "folder" : "externaldrive.badge.icloud"
+    ) {
+      media.reveal(item)
+    }
   }
 
   private var resumeButton: some View {

@@ -105,6 +105,10 @@ public struct TorrentSnapshot: Sendable, Identifiable, Hashable {
   public var ratioLimit: Double?
 
   public var isComplete: Bool { hasMetadata && progress >= 1 }
+  /// Where files go instead of this Mac.
+  public var destination: String?
+  /// Why nothing is moving, when that's expected to pass by itself.
+  public var notice: String?
   public var isStalled: Bool { activity == .downloading && downloadRate < 1 && connectedPeers + connectedSeeds == 0 }
 }
 
@@ -289,6 +293,9 @@ public struct SessionConfiguration: Sendable, Codable, Hashable {
 /// Options when adding a torrent.
 public struct AddTorrentOptions: Sendable {
   public var saveDirectory: URL?
+  /// Somewhere other than this Mac, which `TorrentSession.setDestinations` knows how to reach. Nothing is
+  /// saved here then.
+  public var destination: String?
   public var startPaused = false
   public var sequential = false
   public var filePriorities: [Int: FilePriority] = [:]

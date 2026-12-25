@@ -61,10 +61,13 @@ enum SidebarItem: Hashable, Codable {
   case feed(UUID)
   /// Videos and audio from web pages.
   case media
+  /// Every cloud connection, or the files in one.
+  case cloud
+  case cloudAccount(UUID)
 
   var isTransferList: Bool {
     switch self {
-    case .feeds, .feed, .media: false
+    case .feeds, .feed, .media, .cloud, .cloudAccount: false
     default: true
     }
   }
@@ -107,6 +110,8 @@ final class TorrentStore {
   @ObservationIgnored var onFailure: ((TorrentID, String, String) -> Void)?
   /// Web downloads, which Pause All, Resume All and the combined speed include.
   @ObservationIgnored weak var media: MediaStore?
+  @ObservationIgnored weak var cloud: CloudStore?
+  @ObservationIgnored weak var uploads: CloudUploads?
   @ObservationIgnored private var updatesTask: Task<Void, Never>?
   @ObservationIgnored private var eventsTask: Task<Void, Never>?
 
@@ -143,7 +148,10 @@ final class TorrentStore {
 
   func start() {
     let session = self.session
+    if let cloud { session.setDestinations(cloud.torrentDestinations) }
     updatesTask = Task { [weak self] in
+      // Transfers on their way to the cloud need its keys.
+      await self?.cloud?.load()
       await session.start()
       for await update in await session.updates() {
         self?.apply(update)
@@ -220,7 +228,7 @@ final class TorrentStore {
         case .filter(let filter): filter.matches(torrent)
         case .label(let label): torrent.labels.contains(label)
         case .tracker(let host): torrent.trackerHosts.contains(host)
-        case .feeds, .feed, .media: true
+        case .feeds, .feed, .media, .cloud, .cloudAccount: true
         }
       guard inSection else { return false }
       guard !query.isEmpty else { return true }
@@ -244,6 +252,8 @@ final class TorrentStore {
     case .feeds: String(localized: "Feeds")
     case .feed: String(localized: "Feed")
     case .media: String(localized: "Video & Audio")
+    case .cloud: String(localized: "Cloud Storage")
+    case .cloudAccount(let id): cloud?.account(id)?.name ?? String(localized: "Cloud Storage")
     }
   }
 
@@ -296,9 +306,9 @@ final class TorrentStore {
     if settings.showAddOptions {
       pendingTorrents.append(PendingTorrent(data: data, metainfo: metainfo, sourceName: sourceName))
     } else {
-      guard let folder = isAutomatic ? settings.downloadFolder : settings.folderForDownload(named: metainfo.info.name) else { return }
+      guard let location = isAutomatic ? settings.downloadLocation : settings.locationForDownload(named: metainfo.info.name) else { return }
       var options = AddTorrentOptions()
-      options.saveDirectory = folder
+      options.save(to: location)
       add(data: data, options: options)
     }
   }
@@ -347,10 +357,10 @@ final class TorrentStore {
     let links = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     guard !links.isEmpty else { return }
     var options = options ?? AddTorrentOptions()
-    if options.saveDirectory == nil {
+    if options.saveDirectory == nil, options.destination == nil {
       let name = links.count == 1 ? (try? MagnetLink(links[0]))?.displayName : nil
-      guard let folder = settings.folderForDownload(named: name) else { return }
-      options.saveDirectory = folder
+      guard let location = settings.locationForDownload(named: name) else { return }
+      options.save(to: location)
     }
     let final = options
     Task {
@@ -469,7 +479,40 @@ final class TorrentStore {
     if panel.runModal() == .OK, let url = panel.url { move(ids, to: url) }
   }
 
+  /// Whether these went to the cloud, so there's nothing of them on this Mac.
+  func isInCloud(_ ids: [TorrentID]) -> Bool {
+    let chosen = torrents.filter { ids.contains($0.id) }
+    return !chosen.isEmpty && chosen.allSatisfy { $0.destination != nil }
+  }
+
+  /// Transfers that are still being saved to a connection.
+  func unfinished(in account: UUID) -> [TorrentSnapshot] { torrents.filter { $0.cloud?.account == account && !$0.isComplete } }
+
+  /// Removes a connection. Downloads on their way there stop and say why.
+  func removeConnection(_ id: UUID) async throws {
+    try await cloud?.remove(id)
+    await session.destinationsChanged(for: unfinished(in: id).map(\.id))
+    uploads?.removeAll(in: id)
+    media?.connectionRemoved(id)
+    if settings.downloadCloud?.account == id { settings.downloadCloud = nil }
+  }
+
+  /// A connection has new keys, so transfers that wait or failed with the old ones can go on.
+  func connectionChanged(_ id: UUID) {
+    let ids = unfinished(in: id).map(\.id)
+    perform { await $0.destinationsChanged(for: ids) }
+  }
+
+  /// Shows a cloud folder in the main window.
+  func show(_ location: CloudLocation) {
+    guard cloud?.account(location.account) != nil else { return }
+    cloud?.shownFolder = location
+    sidebarSelection = .cloudAccount(location.account)
+  }
+
+  /// Shows the files in Finder, or in the cloud if that's where they are.
   func revealInFinder(_ ids: [TorrentID]) {
+    if isInCloud(ids), let location = torrents.first(where: { ids.contains($0.id) })?.cloud { return show(location) }
     let session = self.session
     Task {
       var urls: [URL] = []

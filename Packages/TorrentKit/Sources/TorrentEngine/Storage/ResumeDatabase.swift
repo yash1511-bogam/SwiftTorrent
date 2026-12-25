@@ -36,6 +36,9 @@ struct ResumeState: Codable, Sendable {
   var cleanlyStopped: Bool?
   /// Transfer priority (raw `TransferPriority`); nil means normal.
   var priority: Int?
+  /// Where files go instead of `savePath`, in the app's own words, and what has arrived there.
+  var destination: String?
+  var stream: StreamProgress?
 }
 
 struct StoredTorrent: Sendable {

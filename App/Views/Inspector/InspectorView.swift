@@ -282,14 +282,15 @@ private struct InspectorActions: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
-        Button("Show in Finder", systemImage: "folder") { store.revealInFinder([torrent.id]) }
+        RevealButton(ids: [torrent.id])
           .labelStyle(.iconOnly)
           .buttonStyle(.glass)
-          .help("Show in Finder")
-        Button("Verify Local Data", systemImage: "checkmark.circle") { store.recheck([torrent.id]) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.glass)
-          .help("Verify local data")
+        if torrent.destination == nil {
+          Button("Verify Local Data", systemImage: "checkmark.circle") { store.recheck([torrent.id]) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .help("Verify local data")
+        }
         Button("Remove", systemImage: "trash", role: .destructive) { store.requestRemoval([torrent.id], deleteData: false) }
           .labelStyle(.iconOnly)
           .buttonStyle(.glass)
@@ -392,12 +393,12 @@ struct GeneralTab: View {
           Button {
             store.revealInFinder([torrent.id])
           } label: {
-            Text((torrent.savePath as NSString).abbreviatingWithTildeInPath)
+            Text(torrent.cloud.map { store.cloud?.title(of: $0) ?? "" } ?? (torrent.savePath as NSString).abbreviatingWithTildeInPath)
               .lineLimit(1)
               .truncationMode(.middle)
           }
           .buttonStyle(.link)
-          .help("Show in Finder")
+          .help(torrent.destination == nil ? "Show in Finder" : "Show in Cloud Storage")
         }
         LabeledContent("Added", value: torrent.addedDate.formatted(date: .abbreviated, time: .shortened))
         if let completed = torrent.completedDate {

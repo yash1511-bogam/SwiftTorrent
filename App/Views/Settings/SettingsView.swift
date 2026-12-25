@@ -275,9 +275,8 @@ private struct DownloadSettings: View {
           Text("Ask where to save each download").tag(true)
         }
         .pickerStyle(.radioGroup)
-        DestinationPicker(
-          title: "Downloads folder",
-          folder: Binding(get: { settings.downloadFolder }, set: { settings.downloadFolderPath = $0.path }))
+        .disabled(settings.downloadCloud != nil)
+        DestinationPicker(title: "Downloads folder", location: $settings.downloadLocation)
       } footer: {
         Text(
           settings.asksWhereToSave

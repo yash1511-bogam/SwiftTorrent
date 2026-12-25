@@ -54,6 +54,10 @@ SwiftTorrent.app ─────────────── SwiftUI + AppKit 
 - **Local Peer Discovery** — BEP 14 multicast announcements for public torrents.
 - **Storage** — `pread`/`pwrite` with a bounded descriptor cache; padding never touches disk; moves,
   renames, deletion to Trash, recheck, and `fsync` before progress is recorded.
+- **Destinations** — a torrent can go somewhere other than this Mac (`TorrentDestination`).
+  `StreamingStorage` then keeps verified pieces in memory (48 MB at most), sends files from first byte to
+  last, and only asks peers for the pieces that come next, so a slow upload slows the download. Bookmarks
+  let it continue after an interruption. With no local copy, these torrents don't seed.
 - **Resume database** — SQLite (system `libsqlite3`) in Application Support.
 - **TorrentController** (one actor per torrent) — connections, choking (tit-for-tat + optimistic),
   request pipelining sized to throughput, hash verification, peer banning, uploads, metadata,
@@ -160,3 +164,21 @@ app.
   once a minute while active.
 - Bounded resources: connection budget, per-torrent peers, request queues, file descriptors,
   message sizes, DHT tables and stored peers.
+
+## Cloud storage
+`CloudStorage` in the package has a driver for each service (`CloudDrive`); the app adds the interface.
+
+- **Services** — S3's protocol covers Amazon S3, Backblaze B2, Cloudflare R2 and Google Cloud Storage.
+  Azure, Box and OneDrive for Business use their own APIs with an app's credentials. FTP uses macOS's
+  libcurl, and SFTP macOS's `ssh`, which gets passwords through a pipe and keys through an agent of its
+  own. Services that need a sign-in page aren't supported.
+- **Keys** — connections are only ever written to disk in a `SecretFile`: ML-KEM-1024 with the private key
+  in the Secure Enclave, and AES-256-GCM. There's no fallback to anything weaker.
+- **Writing** — a `CloudWriter` takes a file while it's still being made. `PartWriter` sends parts side by
+  side, tries again after errors and remembers which ones arrived.
+- **Web downloads** — `MediaPipeline` passes yt-dlp's output through FFmpeg straight to a writer with pipes.
+- **Playing** — `CloudPlayback` serves a file to a player on this Mac in 2 MB chunks with read-ahead.
+  Fragmented MP4s, which streaming produces, get an HLS playlist made from the index at their end.
+- **Tests** — the web services are simulated in the test process, and SFTP uses macOS's `sftp-server`
+  without a network. `CLOUD_TEST_PUBLIC=1 swift test --filter PublicServerTests` also signs in to a public
+  FTP and SFTP test server.

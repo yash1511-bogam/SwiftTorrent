@@ -143,7 +143,7 @@ final class FeedStore {
     guard let target = item.torrentURL ?? item.link?.absoluteString else { return }
     if target.lowercased().hasPrefix("magnet:") {
       var options = AddTorrentOptions()
-      if isAutomatic { options.saveDirectory = store.settings.downloadFolder }
+      if isAutomatic { options.save(to: store.settings.downloadLocation) }
       store.addMagnet(target, options: options)
     } else if let url = URL(string: target) {
       Task { await store.downloadTorrent(from: url, isAutomatic: isAutomatic) }

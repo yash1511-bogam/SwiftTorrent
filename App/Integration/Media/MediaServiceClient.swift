@@ -64,6 +64,36 @@ final class MediaServiceClient {
     }
   }
 
+  /// Starts a download that's read while it's made and never saved on this Mac.
+  func stream(_ job: MediaJob) async throws -> (file: FileHandle, name: String, size: Int64?) {
+    let data = try JSONEncoder().encode(job)
+    return try await withCheckedThrowingContinuation {
+      (continuation: CheckedContinuation<(file: FileHandle, name: String, size: Int64?), any Error>) in
+      guard let service = service(onFailure: { continuation.resume(throwing: Self.stopped($0)) }) else {
+        return continuation.resume(throwing: Self.stopped(nil))
+      }
+      service.stream(data) { file, name, size, error in
+        if let file, let name {
+          continuation.resume(returning: (file, name, size >= 0 ? size : nil))
+        } else {
+          continuation.resume(throwing: Self.decode(error))
+        }
+      }
+    }
+  }
+
+  /// Throws if a stream ended before the file was complete.
+  func finishStream(_ id: String) async throws {
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+      guard let service = service(onFailure: { continuation.resume(throwing: Self.stopped($0)) }) else {
+        return continuation.resume(throwing: Self.stopped(nil))
+      }
+      service.finishStream(id) { error in
+        if let error { continuation.resume(throwing: Self.decode(error)) } else { continuation.resume() }
+      }
+    }
+  }
+
   func cancelLookups() { if connection != nil { service { _ in }?.cancelLookups() } }
   func cancel(_ id: String) { if connection != nil { service { _ in }?.cancel(id) } }
   func discard(_ id: String) { service { _ in }?.discard(id) }

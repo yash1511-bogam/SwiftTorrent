@@ -122,7 +122,7 @@ struct FilesTab: View {
       Button("Don’t Download") { set(node.indices, .skip) }
     }
     if let file = node.file {
-      if file.isPlayable {
+      if file.isPlayable, torrent.destination == nil {
         Button("Play", systemImage: "play.rectangle") {
           openWindow(value: StreamRequest(torrentID: torrent.id.rawValue, fileIndex: file.index, name: file.name))
         }
@@ -131,7 +131,8 @@ struct FilesTab: View {
         newName = file.name
         renaming = file
       }
-      Button("Show in Finder") {
+      Button(torrent.destination == nil ? "Show in Finder" : "Show in Cloud Storage") {
+        if torrent.destination != nil { return store.revealInFinder([torrent.id]) }
         Task {
           if let url = await store.session.fileURL(for: torrent.id, file: file.index) {
             NSWorkspace.shared.activateFileViewerSelecting([url])

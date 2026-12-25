@@ -7,6 +7,7 @@ let package = Package(
   products: [
     .library(name: "TorrentKit", targets: ["TorrentCore", "TorrentEngine"]),
     .library(name: "MediaKit", targets: ["MediaKit"]),
+    .library(name: "CloudStorage", targets: ["CloudStorage"]),
   ],
   // Messages people can see use `String(localized:)`, which looks them up in the app's String Catalog
   // (App/Localizable.xcstrings). Add new ones there too.
@@ -22,6 +23,11 @@ let package = Package(
     ),
     // Video and audio downloads: options, yt-dlp's arguments and output, and the tools it needs.
     .target(name: "MediaKit"),
+    // Cloud storage: a driver for each service, and the encrypted file that holds their keys.
+    .target(name: "CloudStorage", dependencies: ["CCurl"]),
+    // macOS's libcurl, for FTP.
+    .target(name: "CCurl", linkerSettings: [.linkedLibrary("curl")]),
+    .testTarget(name: "CloudStorageTests", dependencies: ["CloudStorage"]),
     .testTarget(name: "MediaKitTests", dependencies: ["MediaKit"]),
     .testTarget(name: "TorrentCoreTests", dependencies: ["TorrentCore"]),
     .testTarget(name: "TorrentEngineTests", dependencies: ["TorrentEngine", "TorrentCore"]),

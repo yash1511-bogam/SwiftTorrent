@@ -6,6 +6,7 @@ struct SidebarPanel: View {
   @Environment(TorrentStore.self) private var store
   @Environment(FeedStore.self) private var feeds
   @Environment(MediaStore.self) private var media
+  @Environment(CloudStore.self) private var cloud
   @Environment(UpdateController.self) private var updates
   @Environment(\.openWindow) private var openWindow
 
@@ -26,6 +27,17 @@ struct SidebarPanel: View {
             Label("Video & Audio", systemImage: "play.rectangle.on.rectangle")
               .badge(media.items.count)
               .tag(SidebarItem.media)
+          }
+
+          Section("Cloud Storage") {
+            Label("Connections", systemImage: "externaldrive.badge.icloud")
+              .tag(SidebarItem.cloud)
+            ForEach(cloud.accounts) { account in
+              Label(account.name, systemImage: account.provider.symbol)
+                .lineLimit(1)
+                .badge(store.unfinished(in: account.id).count + media.unfinished(in: account.id).count)
+                .tag(SidebarItem.cloudAccount(account.id))
+            }
           }
 
           if !store.labels.isEmpty {
@@ -380,19 +392,35 @@ struct TransferContextMenu: View {
 
     Divider()
 
-    Button("Verify Local Data", systemImage: "checkmark.circle") { store.recheck(ids) }
+    if !store.isInCloud(ids) { Button("Verify Local Data", systemImage: "checkmark.circle") { store.recheck(ids) } }
     Button("Ask Trackers for More Peers", systemImage: "antenna.radiowaves.left.and.right") { store.reannounce(ids) }
-    Button("Move Files To…", systemImage: "folder") { store.chooseDestination(for: ids) }
+    if !store.isInCloud(ids) { Button("Move Files To…", systemImage: "folder") { store.chooseDestination(for: ids) } }
 
     Divider()
 
     Button("Copy Magnet Link", systemImage: "link") { store.copyMagnetLinks(ids) }
-    Button("Show in Finder", systemImage: "folder") { store.revealInFinder(ids) }
+    RevealButton(ids: ids)
 
     Divider()
 
     Button("Remove…", systemImage: "trash", role: .destructive) { store.requestRemoval(ids, deleteData: false) }
-    Button("Remove and Delete Data…", systemImage: "trash", role: .destructive) { store.requestRemoval(ids, deleteData: true) }
+    if !store.isInCloud(ids) {
+      Button("Remove and Delete Data…", systemImage: "trash", role: .destructive) { store.requestRemoval(ids, deleteData: true) }
+    }
+  }
+}
+
+/// Shows transfers' files where they are: in Finder or in the cloud.
+struct RevealButton: View {
+  @Environment(TorrentStore.self) private var store
+  let ids: [TorrentID]
+
+  var body: some View {
+    let isInCloud = store.isInCloud(ids)
+    Button(isInCloud ? "Show in Cloud Storage" : "Show in Finder", systemImage: isInCloud ? "externaldrive.badge.icloud" : "folder") {
+      store.revealInFinder(ids)
+    }
+    .help(isInCloud ? "Show in Cloud Storage" : "Show in Finder")
   }
 }
 

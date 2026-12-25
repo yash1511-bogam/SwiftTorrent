@@ -12,6 +12,8 @@ struct SwiftTorrentApp: App {
         .environment(appDelegate.settings)
         .environment(appDelegate.feeds)
         .environment(appDelegate.media)
+        .environment(appDelegate.cloud)
+        .environment(appDelegate.uploads)
         .environment(appDelegate.updates)
         .captureWindowRouter(appDelegate.router)
     }
@@ -29,6 +31,7 @@ struct SwiftTorrentApp: App {
       MiniTransfersPanel()
         .environment(appDelegate.store)
         .environment(appDelegate.media)
+        .environment(appDelegate.cloud)
         .environment(appDelegate.settings)
     }
     .windowStyle(.hiddenTitleBar)
@@ -56,6 +59,7 @@ struct SwiftTorrentApp: App {
         PlayerView(request: request)
           .environment(appDelegate.store)
           .environment(appDelegate.media)
+        .environment(appDelegate.cloud)
       }
     }
     .defaultSize(width: 960, height: 560)
@@ -68,6 +72,7 @@ struct SwiftTorrentApp: App {
         .environment(appDelegate.store)
         .environment(appDelegate.updates)
         .environment(appDelegate.settings)
+        .environment(appDelegate.cloud)
         .groupedWithMainWindow()
     }
     .windowToolbarStyle(.unified)
@@ -104,6 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   let store: TorrentStore
   let feeds: FeedStore
   let media: MediaStore
+  let cloud: CloudStore
+  let uploads = CloudUploads()
   let router = WindowRouter()
   private let windowGroup = WindowGrouping.shared
   let dockProgress = DockProgressController()
@@ -134,9 +141,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.settings = settings
     store = TorrentStore(session: session, settings: settings)
     feeds = FeedStore(store: store, storageURL: support.appending(path: "Feeds.json"))
-    media = MediaStore(settings: settings, storageURL: support.appending(path: "Media.json"))
+    cloud = CloudStore(url: support.appending(path: "Cloud.vault"))
+    media = MediaStore(settings: settings, cloud: cloud, storageURL: support.appending(path: "Media.json"))
     super.init()
     store.media = media
+    store.cloud = cloud
+    store.uploads = uploads
   }
 
   private var launchedAsLoginItem = false
@@ -193,6 +203,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       self?.router.showMainWindow()
     }
     notifier.onRevealMedia = { [weak self] id in self?.media.reveal(id: id) }
+    media.onRevealCloud = { [weak self] location in
+      self?.store.show(location)
+      self?.router.showMainWindow()
+    }
 
     #if DEBUG
     debugAutomation = DebugAutomation(store: store, settings: settings, router: router)
@@ -313,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       case .addMagnet(let link):
         // From Shortcuts, where nobody may be there to answer a question.
         var options = AddTorrentOptions()
-        options.saveDirectory = settings.downloadFolder
+        options.save(to: settings.downloadLocation)
         store.addMagnet(link, options: options)
       case .open(let id):
         if let id { store.select(TorrentID(rawValue: id)) }
@@ -347,6 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         .environment(store)
         .environment(settings)
         .environment(media)
+        .environment(cloud)
       statusItem = StatusItemController(content: view, menu: { [statusMenu] in statusMenu.makeMenu() })
       statusItem?.update(downloadRate: store.downloadRate, uploadRate: store.statistics.uploadRate)
     } else if !settings.showMenuBarItem, let item = statusItem {

@@ -15,7 +15,7 @@ struct MediaComposer: View {
   @State private var links: [LinkEntry] = []
   /// Something to know about what was pasted or typed.
   @State private var notice: Notice?
-  @State private var folder = FolderAccess.defaultDownloadsFolder
+  @State private var location: SaveLocation = .folder(FolderAccess.defaultDownloadsFolder)
   @State private var options = MediaOptions()
   @State private var lookup: Task<Void, Never>?
 
@@ -49,7 +49,7 @@ struct MediaComposer: View {
     .animation(.smooth(duration: 0.3), value: links)
     .animation(.smooth(duration: 0.3), value: notice)
     .onAppear {
-      folder = settings.downloadFolder
+      location = settings.downloadLocation
       options = media.options
     }
     .onDisappear { lookup?.cancel() }
@@ -240,7 +240,7 @@ struct MediaComposer: View {
     }
 
     HStack(spacing: 10) {
-      FolderButton(folder: $folder, asksLater: settings.asksWhereToSave && folder.path == settings.downloadFolder.path)
+      LocationButton(location: $location, asksLater: settings.asksWhereToSave && location == .folder(settings.downloadFolder))
       Spacer(minLength: 12)
       if let size = estimatedSize(info) {
         Text("About \(Format.bytes(size))")
@@ -272,11 +272,11 @@ struct MediaComposer: View {
   private func download() {
     guard !isLooking, !ready.isEmpty else { return }
     let name = ready.count == 1 ? ready[0].info.title : nil
-    guard let folder = settings.folderForDownload(picked: folder, named: name) else { return }
+    guard let location = settings.locationForDownload(picked: location, named: name) else { return }
     for (link, info) in ready {
       var options = self.options
       if !info.hasVideo { options.kind = .audio }
-      media.add(link, info: info, options: options, folder: folder)
+      media.add(link, info: info, options: options, location: location)
     }
     // Links that failed stay, so they can be read, fixed or tried again.
     let failed = links.filter { $0.info == nil }
@@ -493,26 +493,23 @@ private struct ChoiceRow<Value: Hashable>: View {
   }
 }
 
-/// Shows the folder downloads go to, and changes it.
-private struct FolderButton: View {
-  @Binding var folder: URL
-  /// The person is asked when the download starts, unless they pick a folder here.
+/// Shows where downloads go, and changes it.
+private struct LocationButton: View {
+  @Binding var location: SaveLocation
+  /// The person is asked when the download starts, unless they pick a place here.
   let asksLater: Bool
 
   var body: some View {
-    Button {
-      if let url = FolderAccess.choose(startingAt: folder) { folder = url }
-    } label: {
-      Label(asksLater ? String(localized: "Ask When Downloading") : FileManager.default.displayName(atPath: folder.path), systemImage: "folder")
-        .lineLimit(1)
-        .truncationMode(.middle)
+    LocationMenu(location: $location) {
+      if asksLater { Label("Ask When Downloading", systemImage: "folder") } else { LocationLabel(location: location) }
     }
+    .lineLimit(1)
+    .menuIndicator(.hidden)
     .buttonStyle(.bordered)
     .buttonBorderShape(.capsule)
     .controlSize(.large)
+    .fixedSize()
     .accessibilityLabel("Save To")
-    .accessibilityValue(FileManager.default.displayName(atPath: folder.path))
-    .help(folder.path)
   }
 }
 

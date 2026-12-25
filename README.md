@@ -21,6 +21,9 @@ so there's nothing else to install.
 - **Video and audio from the web** — paste one or more links and choose MP4, MOV, MKV, WebM, AVI, FLV,
   MP3, M4A, WAV, FLAC, ALAC, AAC, Opus, OGG or the original, in any quality the site offers. Plays
   while it downloads where the site allows it.
+- **Cloud storage** — downloads straight to Backblaze B2, Cloudflare R2, Amazon S3, Azure, Google Cloud
+  Storage, SFTP, FTP, Box or OneDrive for Business without saving anything on the Mac, with a file browser
+  and a player that only fetches what it plays. Keys are kept with post-quantum encryption.
 - **System integration** — Dock icon that fills from bottom to top, menu bar item, Live Activities (macOS 27.3), notifications, widgets, Control
   Center controls, App Intents and Shortcuts, RSS feeds with auto-download rules.
 - **Languages** — follows the system language: English, German, Spanish, French, Hindi, Italian,

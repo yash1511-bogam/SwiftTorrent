@@ -49,6 +49,7 @@ struct MainWindow: View {
   @Environment(TorrentStore.self) private var store
   @Environment(AppSettings.self) private var settings
   @Environment(MediaStore.self) private var media
+  @Environment(CloudStore.self) private var cloud
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("showsSidebarPanel") private var showsSidebar = true
   @AppStorage("showsInspectorPanel") private var showsInspector = true
@@ -57,6 +58,12 @@ struct MainWindow: View {
   @State private var isDropTargeted = false
 
   private var showsTransfers: Bool { store.sidebarSelection?.isTransferList != false }
+  private var isShowingCloud: Bool {
+    switch store.sidebarSelection {
+    case .cloud, .cloudAccount: true
+    default: false
+    }
+  }
   private var showsInspectorPanel: Bool { showsInspector && showsTransfers }
   private var panelAnimation: Animation { reduceMotion ? .easeInOut(duration: 0.15) : PanelMetrics.animation }
 
@@ -68,6 +75,10 @@ struct MainWindow: View {
         TransfersView()
       } else if store.sidebarSelection == .media {
         MediaView()
+      } else if case .cloudAccount(let id) = store.sidebarSelection, let account = cloud.account(id) {
+        CloudBrowser(account: account).id(id)
+      } else if isShowingCloud {
+        CloudView()
       } else {
         FeedsView()
       }
@@ -199,7 +210,9 @@ struct MainWindow: View {
       removalTitle, isPresented: Binding(get: { store.removalRequest != nil }, set: { if !$0 { store.removalRequest = nil } }),
       presenting: store.removalRequest
     ) { request in
-      if request.deleteData {
+      if store.isInCloud(request.ids) {
+        Button("Remove", role: .destructive) { store.remove(request.ids, deleteData: true) }
+      } else if request.deleteData {
         Button("Remove and Delete Data", role: .destructive) { store.remove(request.ids, deleteData: true) }
       } else {
         Button("Remove", role: .destructive) { store.remove(request.ids, deleteData: false) }
@@ -207,7 +220,9 @@ struct MainWindow: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: { request in
-      Text(request.deleteData
+      Text(store.isInCloud(request.ids)
+        ? "Finished files stay in your cloud storage. An unfinished one is removed from it."
+        : request.deleteData
         ? "The downloaded files will be moved to the Trash."
         : "Downloaded files stay where they are. You can add the torrent again later.")
     }
@@ -225,7 +240,7 @@ struct MainWindow: View {
 
   private var searchPrompt: String {
     if showsTransfers { return String(localized: "Search Transfers") }
-    return store.sidebarSelection == .media ? String(localized: "Search") : String(localized: "Search Feeds")
+    return store.sidebarSelection == .media || isShowingCloud ? String(localized: "Search") : String(localized: "Search Feeds")
   }
 
   private var subtitle: String {
@@ -235,6 +250,7 @@ struct MainWindow: View {
     let upload = store.statistics.uploadRate
     if download >= 1 || upload >= 1 { return "↓ \(Format.rate(download))   ↑ \(Format.rate(upload))" }
     if store.sidebarSelection == .media { return String(localized: "\(media.items.count) items") }
+    if isShowingCloud { return "" }
     return String(localized: "\(store.visibleTorrents.count) transfers")
   }
 }
@@ -531,8 +547,7 @@ private struct SelectionActionBar: View {
           Button("Pause", systemImage: "pause.fill") { store.pause(ids) }
             .help("Pause")
         }
-        Button("Show in Finder", systemImage: "folder") { store.revealInFinder(ids) }
-          .help("Show in Finder")
+        RevealButton(ids: ids)
         Button("Copy Magnet Link", systemImage: "link") { store.copyMagnetLinks(ids) }
           .help("Copy magnet link")
         Button("Remove", systemImage: "trash", role: .destructive) { store.requestRemoval(ids, deleteData: false) }

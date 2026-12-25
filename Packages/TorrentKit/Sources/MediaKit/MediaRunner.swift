@@ -119,6 +119,7 @@ public actor MediaRunner {
   private let cache: URL
   private let lookups: URL
   private var running: [String: ProcessHandle] = [:]
+  private var chains: [String: ProcessChain] = [:]
 
   /// - Parameters:
   ///   - folder: Holds unfinished downloads and other working files.
@@ -130,7 +131,7 @@ public actor MediaRunner {
     lookups = folder.appending(path: "Lookups")
   }
 
-  public var isBusy: Bool { !running.isEmpty }
+  public var isBusy: Bool { !running.isEmpty || !chains.isEmpty }
 
   private static let environment = [
     "PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory(), "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8", "PYTHONUTF8": "1",
@@ -210,18 +211,89 @@ public actor MediaRunner {
     return file
   }
 
+  // MARK: Without saving
+
+  /// Starts a download whose file is read from the returned handle while it's made, and never saved here.
+  /// When the handle ends, `finishStream` tells whether that was the whole file.
+  public func stream(_ job: MediaJob, events: @escaping @Sendable (MediaEvent) -> Void) async throws -> (file: FileHandle, name: String, size: Int64?) {
+    guard let url = YTDLP.webURL(job.url) else { throw MediaError.invalidURL }
+    guard UUID(uuidString: job.id) != nil else { throw MediaError.other("Invalid download.") }
+    let id = job.id
+    let handle = begin(id)
+    defer { if running[id] === handle { running[id] = nil } }
+
+    // yt-dlp picks the formats first. What it says about them is all that's written down, for a moment.
+    let choose = MediaPipeline.selection(job) + ["--no-playlist", "--playlist-items", "1", "--dump-single-json"]
+    let saved = details(job.lookup)
+    var chosen = try await ytdlp(
+      choose + (saved.map { ["--load-info-json", $0.path] } ?? ["--", url.absoluteString]), folder: nil, handle: handle, line: nil)
+    if saved != nil, chosen.status != 0 { chosen = try await ytdlp(choose + ["--", url.absoluteString], folder: nil, handle: handle, line: nil) }
+    guard chosen.status == 0 else { throw YTDLP.error(from: chosen.errors) }
+    guard let selection = try? JSONDecoder().decode(MediaPipeline.Selection.self, from: chosen.output) else {
+      throw MediaError.other("yt-dlp returned something unexpected.")
+    }
+    let pipeline = MediaPipeline(job, selection)
+    try FileManager.default.createDirectory(at: lookups, withIntermediateDirectories: true)
+    let details = lookups.appending(path: id)
+    try chosen.output.write(to: details)
+
+    let output = OutputReader { update in
+      if case .progress(let progress) = update { events(.downloading(id: id, progress)) }
+    }
+    let total = selection.parts.compactMap(\.filesize).reduce(0, +)
+    if total > 0 { output.read(OutputParser.total + "\(total)") }
+    let common = YTDLP.common(tools: tools.bundled, cache: cache) + YTDLP.progressArguments(job)
+    let tool = try await tools.ytdlp()
+    let sources = pipeline.formats.map { format in
+      // FFmpeg fetches videos that come in many small parts: yt-dlp would save each one for a moment.
+      ProcessChain.Step(
+        tool: tool,
+        arguments: common + ["--downloader", "m3u8:ffmpeg", "--downloader", "dash:ffmpeg", "--format", format, "--output", "-", "--load-info-json", details.path])
+    }
+    let join = pipeline.conversion.map { conversion in
+      ProcessChain.Step(
+        tool: tools.bundled.appending(path: "ffmpeg"),
+        arguments: ["-hide_banner", "-loglevel", "error", "-nostdin", "-y"] + pipeline.formats.indices.flatMap { ["-i", "pipe:\(3 + $0)"] }
+          + conversion + ["pipe:1"])
+    }
+    if handle.wasCancelled { throw MediaError.cancelled }
+    let chain = try ProcessChain(
+      sources: sources, join: join, environment: Self.environment, folder: FileManager.default.temporaryDirectory, line: { output.read($0) })
+    chains[id] = chain
+    return (chain.output, pipeline.name, pipeline.size)
+  }
+
+  /// Waits until everything that made a stream has ended, and throws if it didn't end well.
+  public func finishStream(_ id: String) async throws {
+    guard let chain = chains[id] else { throw MediaError.cancelled }
+    let problem = await chain.problem()
+    chains[id] = nil
+    try? FileManager.default.removeItem(at: lookups.appending(path: id))
+    guard let problem else { return }
+    if problem.wasCancelled { throw MediaError.cancelled }
+    // yt-dlp's reason explains more than FFmpeg's, unless it only noticed that FFmpeg was gone.
+    let reason = problem.texts.first { $0.contains("ERROR:") && !$0.contains("Broken pipe") }
+    throw YTDLP.error(from: reason ?? problem.texts.last { !$0.isEmpty } ?? "")
+  }
+
   private func begin(_ id: String) -> ProcessHandle {
     let handle = ProcessHandle()
     running[id] = handle
     return handle
   }
 
-  public func cancel(_ id: String) { running[id]?.cancel() }
+  public func cancel(_ id: String) {
+    running[id]?.cancel()
+    chains[id]?.cancel()
+  }
 
   /// Stops looking up links, for when the person closes the sheet.
   public func cancelLookups() { for (id, handle) in running where id.hasPrefix("info-") { handle.cancel() } }
 
-  public func cancelAll() { for handle in running.values { handle.cancel() } }
+  public func cancelAll() {
+    for handle in running.values { handle.cancel() }
+    for chain in chains.values { chain.cancel() }
+  }
 
   /// Deletes what a job left behind.
   public func discard(_ id: String) {

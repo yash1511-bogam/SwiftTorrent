@@ -1,5 +1,7 @@
 #if DEBUG
 import AppKit
+import CloudStorage
+import MediaKit
 import SwiftUI
 
 /// Debug-only hooks for reviewing the interface from the command line:
@@ -76,6 +78,64 @@ final class DebugAutomation {
         let url = URL(filePath: NSTemporaryDirectory()).appending(path: "Snapshots/menu.txt")
         try? log.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
       },
+      "cloud": { store.sidebarSelection = .cloud },
+      "cloudsample": { store.cloud?.showSample() },
+      "cloudfiles": { store.sidebarSelection = .cloudAccount(SampleDrive.account.id) },
+      "clouddefault": { settings.downloadCloud = CloudLocation(account: SampleDrive.account.id, path: "Films/Open Movies") },
+      "cloudmedia": {
+        Task {
+          guard let media = store.media, let info = try? await media.info(for: "https://www.youtube.com/watch?v=jNQXAC9IVRw") else { return }
+          media.add("https://www.youtube.com/watch?v=jNQXAC9IVRw", info: info, options: MediaOptions(), location: settings.downloadLocation)
+        }
+      },
+      "cloudsheets": {
+        guard let cloud = store.cloud else { return }
+        for provider in [CloudProvider.s3, .sftp, .ftp, .oneDrive] {
+          let window = NSWindow(contentViewController: NSHostingController(rootView: ConnectionSheet(provider: provider).environment(cloud).environment(store)))
+          window.title = "sheet-\(provider.rawValue)"
+          window.orderFront(nil)
+        }
+        let picker = CloudFolderPicker(account: SampleDrive.account, start: "") { _ in }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: picker.environment(cloud)))
+        window.title = "sheet-folder"
+        window.orderFront(nil)
+      },
+      "cloudtorrent": {
+        // Sintel, a film by the Blender Foundation that's free to share.
+        let link = "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=udp%3A%2F%2Fexplodie.org%3A6969"
+        store.addMagnet(link)
+      },
+      "cloudadd": { store.isAddingMagnet = true },
+      "opensettings": {
+        UserDefaults.standard.set(SettingsPane.downloads.rawValue, forKey: SettingsPane.storageKey)
+        router.showSettings()
+      },
+      "cloudservers": {
+        // Rebex's public test server, with the demo login it publishes. It's read-only, so being told that
+        // files can't be saved means that signing in and looking around worked.
+        for provider in [CloudProvider.sftp, .ftp] {
+          Task {
+            let values: [CloudField: String] = [.host: "test.rebex.net", .username: "demo", .password: "password", .security: "explicitTLS"]
+            var result = "connected"
+            do { _ = try await store.cloud?.connect(CloudAccount(provider: provider, name: "Test", values: values)) } catch { result = "\(error)" }
+            let url = URL(filePath: NSTemporaryDirectory()).appending(path: "Snapshots/\(provider.rawValue).txt")
+            try? "\(provider.rawValue): \(result)\n".write(to: url, atomically: true, encoding: .utf8)
+          }
+        }
+      },
+      "cloudstate": {
+        var items = store.torrents.map { "\($0.name): \(TransferStatusText.describe($0)) \(Int($0.progress * 100))% complete=\($0.isComplete) \($0.destination ?? "")" }
+        items += store.media?.items.map { "\($0.title): \($0.state.rawValue) \($0.cloud?.path ?? "-") \($0.file ?? "no local file") \($0.error?.message ?? "")" } ?? []
+        let url = URL(filePath: NSTemporaryDirectory()).appending(path: "Snapshots/state.txt")
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (old + items.joined(separator: "\n") + "\nplayer windows: \(NSApp.windows.filter { $0.identifier?.rawValue.hasPrefix("player") == true && $0.isVisible }.count)\n---\n")
+          .write(to: url, atomically: true, encoding: .utf8)
+      },
+      "cloudplay": {
+        let item = CloudItem(path: "Films/Open Movies/Me at the zoo.mp4", isFolder: false)
+        router.openWindow?(id: "player", value: StreamRequest(cloud: item, account: SampleDrive.account.id))
+      },
+      "clouddrop": { Task { try? await store.removeConnection(SampleDrive.account.id) } },
       "update": {
         // Uses the menu item itself, so whether it's enabled is part of the check.
         let title = String(localized: "Check for Updates…")
@@ -147,7 +207,9 @@ final class DebugAutomation {
     let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage")
     for (index, window) in NSApp.windows.enumerated() where window.isVisible && window.frame.width > 50 {
       var image: CGImage?
-      if let symbol {
+      // While the screen is locked, windows are blank unless they draw themselves.
+      let isLocked = (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
+      if let symbol, !isLocked {
         let create = unsafeBitCast(symbol, to: CreateImage.self)
         // kCGWindowListOptionIncludingWindow = 1 << 3, kCGWindowImageBoundsIgnoreFraming = 1 << 0
         image = create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0)?.takeRetainedValue()
