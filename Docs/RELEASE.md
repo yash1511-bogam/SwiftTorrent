@@ -73,10 +73,27 @@ it. Until both settings below are filled in, updates stay off and Settings says 
 
 Every later release needs its own `appcast.xml`, because the app always reads the newest one.
 
+### yt-dlp, FFmpeg and QuickJS
+They ship inside the media service. With a Developer ID, the build signs each of their programs and
+libraries with it and the hardened runtime, which notarization requires. FFmpeg and yt-dlp's build are
+covered by the GPL, so releases must keep their licences (Settings › Open Source) and the links to
+their source code. Before a release, check for a newer yt-dlp.
+
+### Automatic builds
+Every push to `main` runs `.github/workflows/build.yml` on an Apple silicon Mac: it runs the tests,
+builds with `Scripts/package-ci.sh` and adds a disk image to Releases, named after the version and the
+run's number. These builds are for Apple silicon only and aren't notarized, so macOS asks people to
+allow them in System Settings › Privacy & Security. They aren't marked as the latest release, so they
+never become an update for people who have the app.
+
+To try it on your Mac: `Scripts/package-ci.sh 1`.
+
 ## 5. Mac App Store
-The App Store installs updates itself and doesn't accept apps with their own updater. Before
-archiving for it, remove the Sparkle package, `App/Integration/Updates`, the `SU…` keys in
-`App/Info.plist` and the `-spks`/`-spki` exceptions in `App/SwiftTorrent.entitlements`.
+The App Store installs updates itself and doesn't accept apps with their own updater, or programs that
+run outside the sandbox. Before archiving for it, remove:
+- the Sparkle package, `App/Integration/Updates`, the `SU…` keys in `App/Info.plist` and the
+  `-spks`/`-spki` exceptions in `App/SwiftTorrent.entitlements`;
+- the SwiftTorrent Media Service target, and Video & Audio with it.
 
 The app is sandboxed with only the entitlements it needs: outgoing and incoming network access,
 the Downloads folder, folders the person chooses (security-scoped bookmarks) and the App Group.
@@ -89,6 +106,7 @@ and accepts incoming peer connections.
 - [ ] `Scripts/verify-arm64.sh` reports arm64-only binaries.
 - [ ] `codesign -dv --verbose=4` shows a Developer ID signature with the hardened runtime.
 - [ ] An older copy of the app finds and installs the new version.
+- [ ] A video downloads and plays from the notarized app, which proves the tools are signed correctly.
 - [ ] `spctl -a -vv` accepts the app after notarization.
 - [ ] Widgets and Control Center controls show live data (App Group enabled).
 - [ ] The first-launch permissions screen appears on a fresh account.

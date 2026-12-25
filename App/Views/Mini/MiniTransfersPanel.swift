@@ -4,6 +4,7 @@ import TorrentEngine
 /// A small floating panel that stays above other windows while transfers run.
 struct MiniTransfersPanel: View {
   @Environment(TorrentStore.self) private var store
+  @Environment(MediaStore.self) private var media
   @Environment(\.dismissWindow) private var dismissWindow
 
   private var active: [TorrentSnapshot] {
@@ -14,11 +15,13 @@ struct MiniTransfersPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        SpeedSummary(download: store.statistics.downloadRate, upload: store.statistics.uploadRate)
+        SpeedSummary(download: store.downloadRate, upload: store.statistics.uploadRate)
         Spacer()
         PanelCloseButton(title: "Close") { dismissWindow(id: "mini") }
       }
-      if active.isEmpty {
+      let videos = media.items.filter(\.isRunning).prefix(3)
+      ForEach(videos) { MiniMediaRow(item: $0) }
+      if active.isEmpty, videos.isEmpty {
         Text("No active downloads")
           .font(.callout)
           .foregroundStyle(.secondary)

@@ -10,14 +10,13 @@ struct DeveloperCommands: Commands {
     CommandMenu("Developer") {
       Button("Preview Dock Progress") {
         Task { @MainActor in
-          dockProgress.update(.preparing)
+          dockProgress.update(.transferring(fraction: nil))
           try? await Task.sleep(for: .seconds(1.2))
           for step in 0...100 {
-            dockProgress.update(.downloading(fraction: Double(step) / 100))
+            dockProgress.update(.transferring(fraction: Double(step) / 100))
             try? await Task.sleep(for: .milliseconds(50))
           }
-          dockProgress.update(.uploading)
-          try? await Task.sleep(for: .seconds(2))
+          try? await Task.sleep(for: .seconds(1))
           dockProgress.update(.idle)
         }
       }

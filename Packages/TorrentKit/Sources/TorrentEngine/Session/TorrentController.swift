@@ -190,17 +190,26 @@ actor TorrentController {
   }
 
   /// Stops transfers, disconnecting every peer.
-  func stop(announce: Bool = true) {
-    guard isRunning else { return }
+  /// Work that `stop` leaves running, for callers that need to know when it's done.
+  struct Stopping: Sendable {
+    var save: Task<Void, Never>
+    /// Telling trackers. It can take as long as the slowest one.
+    var announce: Task<Void, Never>?
+  }
+
+  @discardableResult
+  func stop(announce: Bool = true) -> Stopping? {
+    guard isRunning else { return nil }
     isRunning = false
     tickTask?.cancel()
     tickTask = nil
     for key in Array(peers.keys) { disconnect(key, reason: nil) }
     connecting.removeAll()
+    var announcement: Task<Void, Never>?
     if announce {
       let request = announceParameters(event: .stopped)
       let trackers = self.trackers
-      Task {
+      announcement = Task {
         _ = await trackers.announceDue(
           infoHash: request.infoHash, peerID: request.peerID, port: request.port, uploaded: request.uploaded,
           downloaded: request.downloaded, left: request.left, event: .stopped, numWant: 0)
@@ -208,8 +217,9 @@ actor TorrentController {
     }
     log(.info, String(localized: "Stopped"))
     resume.cleanlyStopped = true
-    saveResume(thenClose: true)
+    let save = saveResume(thenClose: true)
     environment.stateChanged()
+    return Stopping(save: save, announce: announcement)
   }
 
   func setUserState(_ state: ResumeState.UserState, force: Bool? = nil) {
@@ -1235,7 +1245,8 @@ actor TorrentController {
 
   // MARK: Persistence
 
-  private func saveResume(includeMetainfo: Bool = false, thenClose: Bool = false) {
+  @discardableResult
+  private func saveResume(includeMetainfo: Bool = false, thenClose: Bool = false) -> Task<Void, Never> {
     resumeDirty = false
     if let picker, let info {
       resume.have = picker.have.bytes
@@ -1250,7 +1261,7 @@ actor TorrentController {
     let id = self.id
     let persist = environment.persist
     let storage = self.storage
-    Task {
+    return Task {
       // Make the verified data durable before recording it as downloaded.
       await storage?.flush()
       await persist(id, metainfo, nil, state)
@@ -1331,7 +1342,7 @@ actor TorrentController {
       isSequential: resume.sequential, isForceStarted: resume.forceStart, queuePosition: resume.queuePosition,
       availability: picker?.distributedCopies ?? 0, infoHashV1: infoHashes.v1?.hexString, infoHashV2: infoHashes.v2?.hexString,
       version: info?.version, downloadLimit: resume.downloadLimit, uploadLimit: resume.uploadLimit, magnetURI: currentMagnet,
-      priority: priority)
+      priority: priority, ratioLimit: ratioLimit)
   }
 
   func details() async -> TorrentDetails {

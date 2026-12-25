@@ -35,6 +35,8 @@ final class AppSettings {
   var startAutomatically: Bool { didSet { save(startAutomatically, "startAutomatically"); engineChanged() } }
 
   // Downloads
+  /// Asks for a folder with every download instead of always using `downloadFolder`.
+  var asksWhereToSave: Bool { didSet { save(asksWhereToSave, "asksWhereToSave") } }
   var downloadFolderPath: String { didSet { save(downloadFolderPath, "downloadFolderPath"); engineChanged() } }
 
   // Connection
@@ -119,6 +121,7 @@ final class AppSettings {
     showAddOptions = bool("showAddOptions", true)
     confirmRemoval = bool("confirmRemoval", true)
     startAutomatically = bool("startAutomatically", true)
+    asksWhereToSave = bool("asksWhereToSave", false)
     downloadFolderPath = defaults.string(forKey: "downloadFolderPath") ?? FolderAccess.defaultDownloadsFolder.path
     listenPort = int("listenPort", 51413)
     randomizePort = bool("randomizePort", false)
@@ -177,6 +180,19 @@ final class AppSettings {
 
   var downloadFolder: URL { URL(filePath: downloadFolderPath, directoryHint: .isDirectory) }
 
+  /// Where to save a download that's about to start: the folder picked for it, the usual one, or the
+  /// answer when the person wants to be asked. Nil means they cancelled.
+  /// - Parameters:
+  ///   - picked: The folder shown with the download's options, which may still be the usual one.
+  ///   - name: What's being downloaded, or nil for several things at once.
+  func folderForDownload(picked: URL? = nil, named name: String?) -> URL? {
+    if let picked, picked.path != downloadFolder.path { return picked }
+    guard asksWhereToSave else { return downloadFolder }
+    return FolderAccess.choose(
+      startingAt: downloadFolder,
+      message: name.map { String(localized: "Choose where to save “\($0)”.") } ?? String(localized: "Choose where to save these downloads."))
+  }
+
   /// The engine's configuration derived from these preferences.
   var sessionConfiguration: SessionConfiguration {
     var c = SessionConfiguration(downloadDirectory: downloadFolder)
@@ -223,6 +239,21 @@ enum FolderAccess {
     all[url.path] = bookmark
     UserDefaults.standard.set(all, forKey: key)
     _ = url.startAccessingSecurityScopedResource()
+  }
+
+  /// Asks for a folder and remembers access to it.
+  @MainActor
+  static func choose(startingAt folder: URL, message: String? = nil) -> URL? {
+    let panel = NSOpenPanel()
+    if let message { panel.message = message }
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    panel.directoryURL = folder
+    panel.prompt = String(localized: "Choose")
+    guard panel.runModal() == .OK, let url = panel.url else { return nil }
+    remember(url)
+    return url
   }
 
   /// Re-opens access to every remembered folder. Call once at launch.

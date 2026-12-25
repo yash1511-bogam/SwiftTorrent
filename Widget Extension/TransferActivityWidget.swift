@@ -2,14 +2,14 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The Live Activity for downloads. The menu bar shows only a small progress icon; names,
-/// speeds and controls appear when it's opened.
+/// The Live Activity for downloads and uploads. The menu bar shows only the app icon filling from
+/// bottom to top; opening it lists the transfers with their speeds, and Pause.
 @available(macOS 27.3, *)
 struct TransferActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TransferActivityAttributes.self) { context in
       TransferActivityDetails(state: context.state, isStale: context.isStale)
-        .padding(16)
+        .padding(14)
         .widgetURL(URL(string: "swifttorrent://open"))
     } dynamicIsland: { context in
       DynamicIsland {
@@ -28,43 +28,35 @@ struct TransferActivityWidget: Widget {
   }
 }
 
-/// A down arrow inside a progress ring, echoing the Dock icon while downloading.
-private struct TransferActivityIcon: View {
+/// The menu bar icon. Like the Dock icon, it fills with the combined progress of every transfer.
+struct TransferActivityIcon: View {
   let progress: Double?
 
   var body: some View {
-    ZStack {
-      Circle()
-        .stroke(.primary.opacity(0.3), lineWidth: 2)
-      Circle()
-        .trim(from: 0, to: min(max(progress ?? 0, 0), 1))
-        .stroke(.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-      Image(systemName: "arrow.down")
-        .font(.system(size: 7, weight: .heavy))
-    }
-    .frame(width: 15, height: 15)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("SwiftTorrent download progress")
-    .accessibilityValue(progress.map { Format.percent($0) } ?? String(localized: "Preparing"))
+    FillingAppIcon(progress: progress, size: 18)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("SwiftTorrent transfer progress")
+      .accessibilityValue(progress.map { Format.percent($0) } ?? String(localized: "Preparing"))
   }
 }
 
 @available(macOS 27.3, *)
-private struct TransferActivityDetails: View {
+struct TransferActivityDetails: View {
   let state: TransferActivityAttributes.ContentState
   let isStale: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 9) {
       HStack(spacing: 10) {
-        VStack(alignment: .leading, spacing: 2) {
+        FillingAppIcon(progress: state.progress, size: 34)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 1) {
           Text(state.title)
             .font(.headline)
             .lineLimit(1)
             .truncationMode(.middle)
           Text(subtitle)
-            .font(.subheadline)
+            .font(.caption)
             .foregroundStyle(.secondary)
             .monospacedDigit()
             .lineLimit(1)
@@ -76,24 +68,73 @@ private struct TransferActivityDetails: View {
         }
         .buttonBorderShape(.circle)
       }
-      ProgressView(value: min(max(state.progress ?? 0, 0), 1))
-        .tint(.accentColor)
-      HStack(spacing: 14) {
-        Label(Format.rate(state.downloadRate, idle: Format.zeroRate), systemImage: "arrow.down")
-        Label(Format.rate(state.uploadRate, idle: Format.zeroRate), systemImage: "arrow.up")
-        Spacer(minLength: 0)
-        if let progress = state.progress { Text(Format.percent(progress)) }
+      if state.count > 1 {
+        VStack(spacing: 5) {
+          ForEach(state.items.indices, id: \.self) { TransferActivityRow(item: state.items[$0]) }
+        }
+      } else {
+        HStack(spacing: 14) {
+          Label(Format.rate(state.downloadRate, idle: Format.zeroRate), systemImage: "arrow.down")
+          Label(Format.rate(state.uploadRate, idle: Format.zeroRate), systemImage: "arrow.up")
+          Spacer(minLength: 0)
+          if let progress = state.progress { Text(Format.percent(progress)) }
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
       }
-      .font(.caption)
-      .monospacedDigit()
-      .foregroundStyle(.secondary)
     }
   }
 
   private var subtitle: String {
     if isStale { return String(localized: "Open SwiftTorrent to update") }
-    guard state.progress != nil else { return String(localized: "Preparing…") }
-    guard let eta = state.eta else { return String(localized: "Downloading") }
-    return String(localized: "\(Format.eta(eta)) remaining")
+    var parts: [String] = []
+    if let progress = state.progress, state.count > 1 { parts.append(Format.percent(progress)) }
+    if state.isUploading {
+      parts.append(String(localized: "Uploading"))
+    } else if state.progress == nil {
+      parts.append(String(localized: "Preparing…"))
+    } else if let eta = state.eta {
+      parts.append(String(localized: "\(Format.eta(eta)) remaining"))
+    } else {
+      parts.append(String(localized: "Downloading"))
+    }
+    let hidden = state.count - state.items.count
+    if hidden > 0 { parts.append(String(localized: "and \(hidden) more")) }
+    return parts.joined(separator: " · ")
+  }
+}
+
+/// One transfer in the open activity, with its own filling icon.
+@available(macOS 27.3, *)
+private struct TransferActivityRow: View {
+  let item: TransferActivityAttributes.ContentState.Item
+
+  var body: some View {
+    HStack(spacing: 8) {
+      FillingAppIcon(progress: item.progress, size: 16)
+        .accessibilityHidden(true)
+      Text(item.name)
+        .lineLimit(1)
+        .truncationMode(.middle)
+      Spacer(minLength: 4)
+      Label(Format.rate(item.rate, idle: Format.zeroRate), systemImage: item.isUpload ? "arrow.up" : "arrow.down")
+        .labelStyle(CompactRateLabelStyle())
+        .foregroundStyle(.secondary)
+      Text(item.progress.map { Format.percent($0) } ?? "—")
+        .frame(minWidth: 34, alignment: .trailing)
+    }
+    .font(.caption)
+    .monospacedDigit()
+    .accessibilityElement(children: .combine)
+  }
+}
+
+private struct CompactRateLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 2) {
+      configuration.icon.font(.caption2.weight(.semibold))
+      configuration.title
+    }
   }
 }

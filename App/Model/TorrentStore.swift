@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import MediaKit
 import Observation
 import TorrentEngine
 
@@ -58,10 +59,12 @@ enum SidebarItem: Hashable, Codable {
   case tracker(String)
   case feeds
   case feed(UUID)
+  /// Videos and audio from web pages.
+  case media
 
   var isTransferList: Bool {
     switch self {
-    case .feeds, .feed: false
+    case .feeds, .feed, .media: false
     default: true
     }
   }
@@ -102,6 +105,8 @@ final class TorrentStore {
   @ObservationIgnored var onUpdate: ((SessionUpdate) -> Void)?
   @ObservationIgnored var onCompletion: ((TorrentID, String) -> Void)?
   @ObservationIgnored var onFailure: ((TorrentID, String, String) -> Void)?
+  /// Web downloads, which Pause All, Resume All and the combined speed include.
+  @ObservationIgnored weak var media: MediaStore?
   @ObservationIgnored private var updatesTask: Task<Void, Never>?
   @ObservationIgnored private var eventsTask: Task<Void, Never>?
 
@@ -122,6 +127,10 @@ final class TorrentStore {
   var magnetDraft = ""
   var isCreatingTorrent = false
   var isAddingFeed = false
+  /// Incremented to bring Video & Audio's link field into focus.
+  var mediaRequest = 0
+  /// A link for it to look up right away.
+  var mediaDraft = ""
   var removalRequest: RemovalRequest?
   var labelEditorTarget: [TorrentID]?
   /// Incremented to move keyboard focus to the search field (⌘F).
@@ -211,7 +220,7 @@ final class TorrentStore {
         case .filter(let filter): filter.matches(torrent)
         case .label(let label): torrent.labels.contains(label)
         case .tracker(let host): torrent.trackerHosts.contains(host)
-        case .feeds, .feed: true
+        case .feeds, .feed, .media: true
         }
       guard inSection else { return false }
       guard !query.isEmpty else { return true }
@@ -234,11 +243,15 @@ final class TorrentStore {
     case .tracker(let host): host
     case .feeds: String(localized: "Feeds")
     case .feed: String(localized: "Feed")
+    case .media: String(localized: "Video & Audio")
     }
   }
 
-  var canResumeAny: Bool { torrents.contains(where: \.canResume) }
-  var canPauseAny: Bool { torrents.contains(where: \.canPause) }
+  var canResumeAny: Bool { torrents.contains(where: \.canResume) || media?.canResumeAny == true }
+  var canPauseAny: Bool { torrents.contains(where: \.canPause) || media?.canPauseAny == true }
+
+  /// Torrents and web downloads together.
+  var downloadRate: Double { statistics.downloadRate + (media?.downloadRate ?? 0) }
 
   var activeCount: Int { filterCounts[.active] ?? 0 }
   var completedCount: Int { filterCounts[.completed] ?? 0 }
@@ -278,25 +291,44 @@ final class TorrentStore {
     }
   }
 
-  func enqueue(data: Data, sourceName: String) throws {
+  func enqueue(data: Data, sourceName: String, isAutomatic: Bool = false) throws {
     let metainfo = try Metainfo(data: data)
     if settings.showAddOptions {
       pendingTorrents.append(PendingTorrent(data: data, metainfo: metainfo, sourceName: sourceName))
     } else {
-      add(data: data, options: AddTorrentOptions())
+      guard let folder = isAutomatic ? settings.downloadFolder : settings.folderForDownload(named: metainfo.info.name) else { return }
+      var options = AddTorrentOptions()
+      options.saveDirectory = folder
+      add(data: data, options: options)
     }
   }
 
-  func downloadTorrent(from url: URL) async {
+  func downloadTorrent(from url: URL, isAutomatic: Bool = false) async {
     do {
-      let (data, response) = try await URLSession.shared.data(from: url)
+      let (bytes, response) = try await URLSession.shared.bytes(from: url)
       if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
         throw URLError(.badServerResponse)
       }
-      try enqueue(data: data, sourceName: url.lastPathComponent)
+      // A web page or media file rather than a torrent: offer to download its video or audio.
+      let type = response.mimeType?.lowercased() ?? ""
+      if type == "text/html" || type.hasPrefix("video/") || type.hasPrefix("audio/") {
+        bytes.task.cancel()
+        guard !isAutomatic else { throw URLError(.cannotParseResponse) }
+        return downloadMedia(from: url.absoluteString)
+      }
+      var data = Data()
+      for try await byte in bytes { data.append(byte) }
+      try enqueue(data: data, sourceName: url.lastPathComponent, isAutomatic: isAutomatic)
     } catch {
       presentedError = PresentedError(title: String(localized: "Couldn’t Download the Torrent"), message: error.localizedDescription)
     }
+  }
+
+  /// Shows Video & Audio, ready for a link, or looking one up right away.
+  func downloadMedia(from link: String = "") {
+    mediaDraft = link
+    sidebarSelection = .media
+    mediaRequest += 1
   }
 
   func add(data: Data, options: AddTorrentOptions) {
@@ -310,12 +342,21 @@ final class TorrentStore {
     }
   }
 
-  func addMagnet(_ text: String, options: AddTorrentOptions = AddTorrentOptions()) {
+  /// - Parameter options: Leave out for links that were opened or pasted, which may need to ask for a folder.
+  func addMagnet(_ text: String, options: AddTorrentOptions? = nil) {
     let links = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    guard !links.isEmpty else { return }
+    var options = options ?? AddTorrentOptions()
+    if options.saveDirectory == nil {
+      let name = links.count == 1 ? (try? MagnetLink(links[0]))?.displayName : nil
+      guard let folder = settings.folderForDownload(named: name) else { return }
+      options.saveDirectory = folder
+    }
+    let final = options
     Task {
       for link in links {
         do {
-          let id = try await session.add(magnet: link, options: options)
+          let id = try await session.add(magnet: link, options: final)
           selection = [id]
         } catch {
           presentedError = PresentedError(title: String(localized: "Couldn’t Add the Magnet Link"), message: error.localizedDescription)
@@ -329,8 +370,12 @@ final class TorrentStore {
     let pasteboard = NSPasteboard.general
     if let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
       open(urls)
-    } else if let text = pasteboard.string(forType: .string), text.lowercased().contains("magnet:?") {
-      addMagnet(text)
+    } else if let text = pasteboard.string(forType: .string) {
+      if text.lowercased().contains("magnet:?") {
+        addMagnet(text)
+      } else if text.contains("://"), let url = YTDLP.webURL(text) {
+        open([url])
+      }
     }
   }
 
@@ -347,8 +392,14 @@ final class TorrentStore {
   func forceStart(_ ids: [TorrentID]) { perform { await $0.forceStart(ids) } }
   func recheck(_ ids: [TorrentID]) { perform { await $0.recheck(ids) } }
   func reannounce(_ ids: [TorrentID]) { perform { await $0.reannounce(ids) } }
-  func pauseAll() { perform { await $0.pauseAll() } }
-  func resumeAll() { perform { await $0.resumeAll() } }
+  func pauseAll() {
+    media?.pauseAll()
+    perform { await $0.pauseAll() }
+  }
+  func resumeAll() {
+    media?.resumeAll()
+    perform { await $0.resumeAll() }
+  }
   func setSequential(_ ids: [TorrentID], _ value: Bool) { perform { await $0.setSequential(ids, value) } }
   func setPriority(_ ids: [TorrentID], _ priority: TransferPriority) { perform { await $0.setPriority(ids, priority) } }
   func moveInQueue(_ ids: [TorrentID], to position: Int) { perform { await $0.moveInQueue(ids, to: position) } }

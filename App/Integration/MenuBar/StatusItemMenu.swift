@@ -28,6 +28,7 @@ final class StatusItemMenu: NSObject {
 
     menu.addItem(command(String(localized: "Open Torrent File…"), "document.badge.plus", #selector(openTorrentFile)))
     menu.addItem(command(String(localized: "Add Magnet Link…"), "link.badge.plus", #selector(addMagnetLink)))
+    menu.addItem(command(String(localized: "Download Video or Audio…"), "play.rectangle.on.rectangle", #selector(downloadMedia)))
     menu.addItem(.separator())
 
     menu.addItem(command(String(localized: "Resume All"), "play.fill", #selector(resumeAll), enabled: store.canResumeAny))
@@ -41,6 +42,7 @@ final class StatusItemMenu: NSObject {
       menu.addItem(command(String(localized: "Update to Version \(update.version)…"), "arrow.down.circle", #selector(installUpdate)))
     }
     menu.addItem(command(String(localized: "Settings…"), "gear", #selector(openSettings)))
+    menu.addItem(command(String(localized: "SwiftTorrent Help"), "questionmark.circle", #selector(openHelp)))
     menu.addItem(command(String(localized: "Quit SwiftTorrent"), "power", #selector(quit)))
     return menu
   }
@@ -75,6 +77,10 @@ final class StatusItemMenu: NSObject {
     router.showMainWindow()
     store.isAddingMagnet = true
   }
+  @objc private func downloadMedia() {
+    router.showMainWindow()
+    store.downloadMedia()
+  }
   @objc private func resumeAll() { store.resumeAll() }
   @objc private func pauseAll() { store.pauseAll() }
   @objc private func toggleAlternativeSpeeds() { store.toggleAlternativeSpeeds() }
@@ -83,5 +89,6 @@ final class StatusItemMenu: NSObject {
     updates.checkForUpdates()
   }
   @objc private func openSettings() { router.showSettings() }
+  @objc private func openHelp() { router.showHelp() }
   @objc private func quit() { NSApp.terminate(nil) }
 }

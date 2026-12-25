@@ -132,7 +132,7 @@ private struct FeedRuleBar: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
-    .glassEffect(.regular, in: .capsule)
+    .raisedGlass(in: .capsule)
     .onAppear { filter = feed.autoDownloadFilter }
     .onChange(of: feed.id) { filter = feed.autoDownloadFilter }
   }

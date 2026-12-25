@@ -29,7 +29,7 @@ extension TorrentSnapshot {
     return [
       make(0, "Ubuntu 26.04 LTS Desktop (arm64)", .downloading, progress: 0.724, size: 6_420_000_000, down: 18_400_000, up: 1_240_000, seeds: 38, peers: 12, swarm: (2_841, 312), ratio: 0.08, labels: ["Linux"]),
       make(1, "Blender Studio – Open Movie Collection", .downloading, progress: 0.413, size: 21_800_000_000, down: 6_300_000, up: 410_000, seeds: 17, peers: 24, swarm: (406, 189), ratio: 0.02, labels: ["Video"], trackers: ["tracker.example.org"]),
-      make(2, "Fedora Workstation 44 Live", .seeding, progress: 1, size: 2_340_000_000, up: 2_100_000, seeds: 0, peers: 9, swarm: (1_204, 87), ratio: 1.84, labels: ["Linux"]),
+      make(2, "Fedora Workstation 44 Live", .seeding, progress: 1, size: 2_340_000_000, up: 2_100_000, seeds: 0, peers: 9, swarm: (1_204, 87), ratio: 0.62, labels: ["Linux"]),
       make(3, "Big Buck Bunny (4K, 60 fps)", .paused, progress: 0.182, size: 7_900_000_000, seeds: 0, peers: 0, swarm: (88, 12), labels: ["Video"]),
       make(4, "Debian 13 netinst", .seeding, progress: 1, size: 784_000_000, up: 320_000, peers: 3, swarm: (930, 44), ratio: 4.12, labels: ["Linux"]),
       make(5, "Internet Archive – Public Domain Audiobooks", .fetchingMetadata, progress: 0, size: 0, seeds: 0, peers: 4),

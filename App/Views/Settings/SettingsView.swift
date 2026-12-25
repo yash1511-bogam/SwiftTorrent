@@ -10,11 +10,13 @@ enum SettingsPane: String, CaseIterable, Identifiable {
   case downloads, queue, bandwidth
   case connection, privacy
   case advanced
+  case openSource
 
   static let storageKey = "settingsTab"
   static let app: [SettingsPane] = [.general, .appearance, .notifications, .widgets]
   static let transfers: [SettingsPane] = [.downloads, .queue, .bandwidth]
   static let network: [SettingsPane] = [.connection, .privacy, .advanced]
+  static let about: [SettingsPane] = [.openSource]
 
   var id: String { rawValue }
   var title: String {
@@ -29,6 +31,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case .connection: String(localized: "Connection")
     case .privacy: String(localized: "Privacy")
     case .advanced: String(localized: "Advanced")
+    case .openSource: String(localized: "Open Source")
     }
   }
   /// Symbols of similar width, so the icons line up in the sidebar.
@@ -44,6 +47,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case .connection: "network"
     case .privacy: "hand.raised"
     case .advanced: "slider.horizontal.3"
+    case .openSource: "heart"
     }
   }
 }
@@ -70,6 +74,7 @@ struct SettingsView: View {
       case .connection: ConnectionSettings()
       case .privacy: PrivacySettings()
       case .advanced: AdvancedSettings()
+      case .openSource: OpenSourceSettings()
       }
     }
     .frame(width: Self.formWidth)
@@ -105,6 +110,7 @@ private struct SettingsSidebar: View {
           Section("App") { rows(SettingsPane.app) }
           Section("Transfers") { rows(SettingsPane.transfers) }
           Section("Network") { rows(SettingsPane.network) }
+          Section("About") { rows(SettingsPane.about) }
         }
         .panelSidebarList()
       }
@@ -124,6 +130,7 @@ private struct SettingsForm<Content: View>: View {
     Form { content }
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
+      .cardSections()
   }
 }
 
@@ -154,7 +161,7 @@ private struct GeneralSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Toggle(
           "Open at login",
           isOn: Binding {
@@ -167,7 +174,10 @@ private struct GeneralSettings: View {
         Toggle("Ask before removing transfers", isOn: $settings.confirmRemoval)
       }
       SoftwareUpdateSection()
-      Section {
+      CardSection {
+        LabeledContent("SwiftTorrent Help") {
+          Button("Open Help") { router.showHelp() }
+        }
         LabeledContent("Permissions") {
           Button("Review Setup…") {
             // The welcome screen is a sheet on the main window, which may be closed.
@@ -179,7 +189,7 @@ private struct GeneralSettings: View {
         Text("Shows the welcome screen again so you can review notifications, folders and other permissions.")
           .foregroundStyle(.secondary)
       }
-      Section {
+      CardSection {
         LabeledContent("Default torrent app") {
           if isDefaultApp {
             Label("SwiftTorrent", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -212,7 +222,7 @@ private struct SoftwareUpdateSection: View {
 
   var body: some View {
     @Bindable var updates = updates
-    Section {
+    CardSection {
       Toggle("Automatically check for updates", isOn: $updates.checksAutomatically)
         .disabled(!updates.isConfigured)
       Toggle("Automatically download and install updates", isOn: $updates.installsAutomatically)
@@ -258,12 +268,24 @@ private struct DownloadSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
+        Picker("When downloading", selection: $settings.asksWhereToSave) {
+          Text("Save to the downloads folder").tag(false)
+          Text("Ask where to save each download").tag(true)
+        }
+        .pickerStyle(.radioGroup)
         DestinationPicker(
+          title: "Downloads folder",
           folder: Binding(get: { settings.downloadFolder }, set: { settings.downloadFolderPath = $0.path }))
-        Toggle("Start transfers automatically", isOn: $settings.startAutomatically)
       } footer: {
-        Text("New transfers save here unless you choose another folder when adding them.").foregroundStyle(.secondary)
+        Text(
+          settings.asksWhereToSave
+            ? "You choose a folder each time, starting from this one. Automatic RSS downloads and Shortcuts always save here."
+            : "New transfers save here unless you choose another folder when adding them.")
+          .foregroundStyle(.secondary)
+      }
+      CardSection {
+        Toggle("Start transfers automatically", isOn: $settings.startAutomatically)
       }
     }
   }
@@ -276,7 +298,7 @@ private struct ConnectionSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section("Listening Port") {
+      CardSection("Listening Port") {
         LabeledContent("Port") {
           HStack {
             TextField("Port", value: Binding(get: { settings.listenPort }, set: { settings.listenPort = min(max($0, 1024), 65535) }), format: .number.grouping(.never))
@@ -293,12 +315,12 @@ private struct ConnectionSettings: View {
           .foregroundStyle(store.statistics.isListening ? .green : .orange)
         }
       }
-      Section("Connections") {
+      CardSection("Connections") {
         Stepper("Maximum connections: \(settings.maxConnections)", value: $settings.maxConnections, in: 20...2000, step: 20)
         Stepper("Per transfer: \(settings.maxConnectionsPerTorrent)", value: $settings.maxConnectionsPerTorrent, in: 5...500, step: 5)
         Stepper("Upload slots per transfer: \(settings.uploadSlots)", value: $settings.uploadSlots, in: 1...50)
       }
-      Section {
+      CardSection {
         Picker("Encryption", selection: $settings.encryption) {
           ForEach([EncryptionMode.prefer, .require, .disabled], id: \.self) { Text($0.title).tag($0) }
         }
@@ -318,13 +340,13 @@ private struct BandwidthSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section("Global Limits") {
+      CardSection("Global Limits") {
         Toggle("Limit download speed", isOn: $settings.downloadLimitEnabled)
         if settings.downloadLimitEnabled { KilobyteField(title: "Download", value: $settings.downloadLimit) }
         Toggle("Limit upload speed", isOn: $settings.uploadLimitEnabled)
         if settings.uploadLimitEnabled { KilobyteField(title: "Upload", value: $settings.uploadLimit) }
       }
-      Section {
+      CardSection {
         Toggle("Use alternative speed limits", isOn: $settings.alternativeSpeedsEnabled)
         KilobyteField(title: "Download", value: $settings.alternativeDownloadLimit)
         KilobyteField(title: "Upload", value: $settings.alternativeUploadLimit)
@@ -340,7 +362,7 @@ private struct BandwidthSettings: View {
         }
         .foregroundStyle(.secondary)
       }
-      Section("Schedule") {
+      CardSection("Schedule") {
         Toggle("Use alternative limits on a schedule", isOn: $settings.scheduleEnabled)
         if settings.scheduleEnabled {
           DatePicker("From", selection: minutesBinding(\.scheduleStart), displayedComponents: .hourAndMinute)
@@ -377,7 +399,7 @@ private struct QueueSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Stepper("Active downloads: \(settings.maxActiveDownloads)", value: $settings.maxActiveDownloads, in: 1...50)
         Stepper("Active seeds: \(settings.maxActiveSeeds)", value: $settings.maxActiveSeeds, in: 1...100)
         Stepper("Active transfers: \(settings.maxActiveTorrents)", value: $settings.maxActiveTorrents, in: 1...150)
@@ -386,7 +408,7 @@ private struct QueueSettings: View {
       } footer: {
         Text("Transfers beyond these limits wait in the queue. Force Start bypasses the queue.").foregroundStyle(.secondary)
       }
-      Section("Seeding Goals") {
+      CardSection("Seeding Goals") {
         Toggle("Stop seeding at ratio", isOn: $settings.ratioLimitEnabled)
         if settings.ratioLimitEnabled {
           LabeledContent("Ratio") {
@@ -410,7 +432,7 @@ private struct PrivacySettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Toggle("Distributed Hash Table (DHT)", isOn: $settings.dhtEnabled)
         Toggle("Peer Exchange (PEX)", isOn: $settings.pexEnabled)
         // Discovery also waits for the local network step in setup, so show whether it's really on.
@@ -427,7 +449,7 @@ private struct PrivacySettings: View {
       } footer: {
         Text("These find peers without trackers. They’re always off for private torrents.").foregroundStyle(.secondary)
       }
-      Section {
+      CardSection {
         LabeledContent("Peer encryption", value: settings.encryption.title)
       } footer: {
         Text("Your IP address is visible to peers in the swarm and to trackers. SwiftTorrent doesn’t collect analytics or send data anywhere else.")
@@ -445,7 +467,7 @@ private struct AppearanceSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Picker("Appearance", selection: $settings.appearance) {
           ForEach(AppearancePreference.allCases) { Text($0.title).tag($0) }
         }
@@ -454,17 +476,17 @@ private struct AppearanceSettings: View {
         Text("SwiftTorrent uses the system’s Liquid Glass materials, which adapt to your wallpaper and accessibility settings.")
           .foregroundStyle(.secondary)
       }
-      Section("Main Window") {
+      CardSection("Main Window") {
         Toggle("Show sidebar", isOn: $showsSidebar)
         Toggle("Show inspector", isOn: $showsInspector)
         Toggle("Compact transfer list", isOn: $settings.compactRows)
       }
-      Section("Menu Bar and Dock") {
+      CardSection("Menu Bar and Dock") {
         Toggle("Show in menu bar", isOn: $settings.showMenuBarItem)
         if #available(macOS 27.3, *) {
-          Toggle("Show a Live Activity while downloading", isOn: $settings.showLiveActivity)
+          Toggle("Show a Live Activity while transferring", isOn: $settings.showLiveActivity)
         }
-        Toggle("Show download progress on the Dock icon", isOn: $settings.showDockProgress)
+        Toggle("Show progress on the Dock icon", isOn: $settings.showDockProgress)
       }
     }
   }
@@ -476,7 +498,7 @@ private struct WidgetSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Toggle("Include recently completed transfers", isOn: $settings.widgetsIncludeCompleted)
         LabeledContent("Shared data") {
           if AppGroup.containerURL != nil {
@@ -505,13 +527,13 @@ private struct NotificationSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Toggle("Notify when a download completes", isOn: $settings.notifyOnCompletion)
         Toggle("Play a sound", isOn: $settings.playCompletionSound)
           .disabled(!settings.notifyOnCompletion)
         Toggle("Notify when a transfer stops with an error", isOn: $settings.notifyOnErrors)
       }
-      Section {
+      CardSection {
         switch status {
         case .denied:
           LabeledContent("Notifications are off for SwiftTorrent") {
@@ -549,16 +571,16 @@ private struct AdvancedSettings: View {
   var body: some View {
     @Bindable var settings = settings
     SettingsForm {
-      Section {
+      CardSection {
         Toggle("Announce to every tracker tier", isOn: $settings.announceToAllTiers)
       }
-      Section("Statistics") {
+      CardSection("Statistics") {
         LabeledContent("Downloaded (all time)", value: Format.bytes(store.statistics.allTimeDownloaded))
         LabeledContent("Uploaded (all time)", value: Format.bytes(store.statistics.allTimeUploaded))
         LabeledContent("DHT nodes", value: store.statistics.dhtNodes.formatted())
         LabeledContent("Connected peers", value: store.statistics.connectedPeers.formatted())
       }
-      Section {
+      CardSection {
         Button("Show Library in Finder") {
           let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "SwiftTorrent")
           NSWorkspace.shared.activateFileViewerSelecting([url])

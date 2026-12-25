@@ -12,8 +12,12 @@ xcodebuild -project SwiftTorrent.xcodeproj -scheme SwiftTorrent -destination 'ge
 ```
 
 The project builds for `arm64` only (`ARCHS = arm64`, `EXCLUDED_ARCHS = x86_64`) with Swift 6
-language mode and complete strict-concurrency checking. The widget extension is embedded
-automatically.
+language mode and complete strict-concurrency checking. The widget extension and media service are
+embedded automatically.
+
+The first build downloads yt-dlp, FFmpeg and QuickJS (about 86 MB) into `Vendor/MediaTools`, which Git
+ignores. To update one, change its version and checksum in `Scripts/fetch-media-tools.sh`, and the
+versions in `App/Resources/Licenses`.
 
 ## Test
 The engine lives in the `TorrentKit` Swift package. Run its tests from the package folder:
@@ -36,6 +40,9 @@ connection traces.
 Scripts/verify-arm64.sh path/to/SwiftTorrent.app
 ```
 Every Mach-O binary in the bundle (app, extension, frameworks) must be `arm64` only.
+
+## Automatic builds
+GitHub Actions tests, builds and publishes every push to `main`. See RELEASE.md.
 
 ## Debug-only tools
 Debug builds include a **Developer** menu (Preview Dock Progress) and Darwin-notification hooks for

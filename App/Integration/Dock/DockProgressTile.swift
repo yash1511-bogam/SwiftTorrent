@@ -4,27 +4,22 @@ import AppKit
 enum DockProgressState: Equatable, Sendable {
   /// Nothing is transferring. The Dock shows the system-rendered icon untouched.
   case idle
-  /// Downloads are starting but their size is unknown (magnet links fetching metadata).
-  case preparing
-  /// Downloads are active; `fraction` is the combined progress of every download (0…1).
-  case downloading(fraction: Double)
-  /// Nothing is downloading, but data is being uploaded to peers.
-  case uploading
+  /// Transfers are active; `fraction` is their combined progress (0…1), or nil while sizes are
+  /// unknown (magnet links fetching metadata).
+  case transferring(fraction: Double?)
 }
 
 /// Drives SwiftTorrent's Dock tile.
 ///
-/// While transfers run, the whole icon becomes the indicator, as when the App Store installs
-/// an app: the artwork dims and a ring fills around a direction arrow. The base artwork is the
-/// icon the system renders for the person's chosen icon style (Default, Dark, Clear or
-/// Tinted), and it's refreshed whenever the appearance changes. When idle, the custom tile is
-/// removed so the Dock shows the live system icon.
+/// While transfers run, the icon itself is the indicator: it's dimmed and fills with its normal
+/// colours from bottom to top. The base artwork is the icon the system renders for the person's
+/// chosen icon style (Default, Dark, Clear or Tinted), and it's refreshed whenever the appearance
+/// changes. When idle, the custom tile is removed so the Dock shows the live system icon.
 ///
-/// The tile redraws only when the visible ring changes (in half-percent steps), never on a timer.
+/// The tile redraws only when the visible level changes (in half-percent steps), never on a timer.
 @MainActor
 final class DockProgressController {
   private var tileView: DockProgressView?
-  private var displayed: DockProgressState = .idle
   private var displayedStep: Int?
   private var appearanceObservation: NSKeyValueObservation?
   private var dockTile: NSDockTile { NSApp.dockTile }
@@ -34,26 +29,18 @@ final class DockProgressController {
   func update(_ state: DockProgressState) {
     switch state {
     case .idle:
-      guard displayed != .idle else { return }
-      displayed = .idle
+      guard tileView != nil else { return }
       displayedStep = nil
       tileView = nil
       appearanceObservation = nil
       dockTile.contentView = nil
       dockTile.display()
-    case .preparing, .uploading:
-      guard displayed != state else { return }
-      displayed = state
-      displayedStep = nil
-      installTileView().content = state == .preparing ? .preparing : .uploading
-      dockTile.display()
-    case .downloading(let fraction):
-      let clamped = fraction.isFinite ? min(max(fraction, 0), 1) : 0
-      let step = Int((clamped * 200).rounded(.down))
-      if case .downloading = displayed, displayedStep == step { return }
-      displayed = .downloading(fraction: clamped)
+    case .transferring(let fraction):
+      let level = fraction.map { $0.isFinite ? min(max($0, 0), 1) : 0 } ?? 0
+      let step = Int((level * 200).rounded(.down))
+      guard displayedStep != step else { return }
       displayedStep = step
-      installTileView().content = .downloading(clamped)
+      installTileView().level = level
       dockTile.display()
     }
   }
@@ -74,21 +61,21 @@ final class DockProgressController {
   }
 }
 
-/// Draws the progress state over the app icon. Uses AppKit drawing so `NSDockTile.display()`
+/// Draws the app icon filled up to a level. Uses AppKit drawing so `NSDockTile.display()`
 /// renders synchronously and deterministically.
 final class DockProgressView: NSView {
-  enum Content: Equatable {
-    case preparing
-    case downloading(Double)
-    case uploading
+  /// How much of the icon is filled, from the bottom (0…1).
+  var level: Double = 0 {
+    didSet { if level != oldValue { needsDisplay = true } }
   }
 
-  var content: Content = .preparing {
-    didSet { if content != oldValue { needsDisplay = true } }
+  /// The icon that fills: by default, the icon as the system currently renders it.
+  var iconImage: NSImage? = DockProgressView.systemIcon() {
+    didSet { glow = nil }
   }
 
-  /// The icon beneath the indicator: by default, the icon as the system currently renders it.
-  var iconImage: NSImage? = DockProgressView.systemIcon()
+  /// The colour that lifts the filled part of a dark icon, found the first time it's needed.
+  private var glow: NSColor??
 
   /// The icon as IconServices renders it for the current icon style and appearance.
   static func systemIcon() -> NSImage {
@@ -103,65 +90,68 @@ final class DockProgressView: NSView {
   override var isFlipped: Bool { false }
 
   override func draw(_ dirtyRect: NSRect) {
-    let bounds = self.bounds
-    iconImage?.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1)
+    guard let iconImage, let context = NSGraphicsContext.current?.cgContext else { return }
+    iconImage.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1)
 
     // The artwork occupies the icon grid's rounded square (824 of 1024 points).
     let side = min(bounds.width, bounds.height)
     let art = NSRect(x: bounds.midX - side * 0.4023, y: bounds.midY - side * 0.4023, width: side * 0.8047, height: side * 0.8047)
-    let corner = art.width * 0.2237
+    // A transfer that has begun always shows a little, and one that isn't finished never looks full.
+    let filled = level <= 0 ? 0 : level >= 1 ? 1 : min(max(level, 0.04), 0.96)
+    let edge = art.minY + art.height * filled
 
-    // Dim the artwork so the indicator reads clearly in every icon style.
-    NSColor.black.withAlphaComponent(0.42).setFill()
-    NSBezierPath(roundedRect: art, xRadius: corner, yRadius: corner).fill()
-
-    let center = NSPoint(x: art.midX, y: art.midY)
-    let radius = art.width * 0.30
-    let lineWidth = art.width * 0.062
-
-    // Track.
-    let track = NSBezierPath()
-    track.appendArc(withCenter: center, radius: radius, startAngle: 0, endAngle: 360)
-    track.lineWidth = lineWidth
-    NSColor.white.withAlphaComponent(0.25).setStroke()
-    track.stroke()
-
-    // Indicator.
-    let ring = NSBezierPath()
-    ring.lineWidth = lineWidth
-    ring.lineCapStyle = .round
-    switch content {
-    case .downloading(let fraction):
-      if fraction > 0.002 {
-        ring.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: 90 - 360 * min(fraction, 0.9999), clockwise: true)
-        NSColor.white.setStroke()
-        ring.stroke()
-      }
-    case .preparing:
-      ring.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: -270, clockwise: true)
-      let segment = (2 * .pi * radius) / 10
-      ring.setLineDash([segment * 0.38, segment * 0.62], count: 2, phase: 0)
-      NSColor.white.withAlphaComponent(0.9).setStroke()
-      ring.stroke()
-    case .uploading:
-      ring.appendArc(withCenter: center, radius: radius, startAngle: 0, endAngle: 360)
-      NSColor.white.withAlphaComponent(0.9).setStroke()
-      ring.stroke()
+    // Everything is drawn on top of the icon's own pixels, so its outline and shadow stay intact.
+    if filled < 1 {
+      context.saveGState()
+      context.clip(to: NSRect(x: art.minX, y: edge, width: art.width, height: art.maxY - edge))
+      context.addPath(CGPath(roundedRect: art, cornerWidth: art.width * 0.2237, cornerHeight: art.width * 0.2237, transform: nil))
+      context.clip()
+      context.setBlendMode(.saturation)
+      context.setFillColor(CGColor(gray: 0.5, alpha: 0.85))
+      context.fill(art)
+      context.setBlendMode(.sourceAtop)
+      context.setFillColor(CGColor(gray: 0, alpha: 0.5))
+      context.fill(art)
+      context.restoreGState()
     }
-
-    // Direction arrow inside the ring.
-    let symbolName =
-      switch content {
-      case .uploading: "arrow.up"
-      default: "arrow.down"
+    if filled > 0, filled < 1, let glow = resolvedGlow(for: iconImage) {
+      context.saveGState()
+      context.clip(to: NSRect(x: art.minX, y: art.minY, width: art.width, height: edge - art.minY))
+      context.setBlendMode(.sourceAtop)
+      // Strongest at the surface, so the level is clear and the icon keeps its own look below.
+      let colors = [glow.withAlphaComponent(0.5).cgColor, glow.withAlphaComponent(0.12).cgColor] as CFArray
+      if let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: [0, 1]) {
+        context.drawLinearGradient(
+          gradient, start: CGPoint(x: art.midX, y: edge), end: CGPoint(x: art.midX, y: max(edge - art.height * 0.6, art.minY)),
+          options: [.drawsAfterEndLocation])
       }
-    let configuration = NSImage.SymbolConfiguration(pointSize: art.width * 0.22, weight: .semibold)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-    if let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
-      .withSymbolConfiguration(configuration)
+      context.restoreGState()
+    }
+  }
+
+  /// Dark icon styles are nearly black, so dimming alone barely shows the level. Their filled part
+  /// is lifted with the colour of the mark itself, which suits any tint. Light styles need no help.
+  private func resolvedGlow(for image: NSImage) -> NSColor? {
+    if let glow { return glow }
+    var result: NSColor?
+    if let sample = NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+      isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
     {
-      let size = symbol.size
-      symbol.draw(in: NSRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height))
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sample)
+      image.draw(in: NSRect(x: 0, y: 0, width: 64, height: 64))
+      NSGraphicsContext.restoreGraphicsState()
+      // The upper right of the background, and the core of the mark, slightly below the centre.
+      let background = sample.colorAt(x: 50, y: 14)?.usingColorSpace(.deviceRGB)
+      let mark = sample.colorAt(x: 31, y: 34)?.usingColorSpace(.deviceRGB)
+      if let background, let mark, Self.luminance(background) < 0.3 { result = mark.withAlphaComponent(1) }
     }
+    glow = .some(result)
+    return result
+  }
+
+  private static func luminance(_ color: NSColor) -> CGFloat {
+    0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent
   }
 }

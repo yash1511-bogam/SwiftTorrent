@@ -19,7 +19,12 @@ final class DebugAutomation {
     self.router = router
     handlers = [
       "snapshot": { [weak self] in self?.snapshot() },
-      "samples": { store.showSamples() },
+      "samples": {
+        store.media?.showSamples()
+        store.showSamples()
+      },
+      "media": { store.sidebarSelection = .media },
+      "addmedia": { store.downloadMedia() },
       "select": { if let first = store.torrents.first { store.selection = [first.id] } },
       "select2": { store.selection = Set(store.torrents.prefix(3).map(\.id)) },
       "deselect": { store.selection = [] },
@@ -109,15 +114,13 @@ final class DebugAutomation {
   private func renderDockStates() {
     let folder = URL(filePath: NSTemporaryDirectory()).appending(path: "Snapshots")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let states: [(String, DockProgressView.Content?)] = [
-      ("idle", nil), ("preparing", .preparing), ("downloading", .downloading(0.42)), ("uploading", .uploading),
-    ]
-    for (name, content) in states {
+    let states: [(String, Double?)] = [("idle", nil), ("preparing", 0), ("25", 0.25), ("50", 0.5), ("75", 0.75), ("full", 1)]
+    for (name, level) in states {
       let view = DockProgressView(frame: NSRect(x: 0, y: 0, width: 256, height: 256))
       view.appearance = NSApp.effectiveAppearance
-      if let content { view.content = content }
+      if let level { view.level = level }
       let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
-      if content == nil {
+      if level == nil {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         DockProgressView.systemIcon().draw(in: view.bounds)

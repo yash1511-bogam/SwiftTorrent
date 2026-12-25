@@ -1,0 +1,17 @@
+#!/bin/sh
+# Stands in for QuickJS, which yt-dlp uses to run scripts from sites such as YouTube.
+#
+# macOS's own JavaScript engine is about ten times faster, so it goes first, and QuickJS is the
+# fallback. The scripts come from the web: they get no network, can't change files and can't read
+# anything in people's home folders.
+here=$(cd "$(dirname "$0")" && pwd -P)
+tools=$(dirname "$here")
+jsc=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
+rules="(version 1)(allow default)(deny network*)(deny file-write*)(deny file-read* (subpath \"/Users\"))(allow file-read* (subpath \"$tools\"))"
+if [ "$1" = --script ] && [ -x "$jsc" ]; then
+  output=$(/usr/bin/sandbox-exec -p "$rules" "$jsc" "$here/console.js" "$2" 2>/dev/null) && [ -n "$output" ] && {
+    printf '%s\n' "$output"
+    exit 0
+  }
+fi
+exec /usr/bin/sandbox-exec -p "$rules" "$tools/quickjs" "$@"

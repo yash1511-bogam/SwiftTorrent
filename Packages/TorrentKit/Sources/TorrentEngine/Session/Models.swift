@@ -101,6 +101,8 @@ public struct TorrentSnapshot: Sendable, Identifiable, Hashable {
   public var uploadLimit: Int?
   public var magnetURI: String
   public var priority: TransferPriority
+  /// The upload ratio at which seeding stops, if the transfer has one.
+  public var ratioLimit: Double?
 
   public var isComplete: Bool { hasMetadata && progress >= 1 }
   public var isStalled: Bool { activity == .downloading && downloadRate < 1 && connectedPeers + connectedSeeds == 0 }

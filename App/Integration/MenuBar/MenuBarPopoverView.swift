@@ -5,6 +5,7 @@ import TorrentEngine
 struct MenuBarPopoverView: View {
   @Environment(TorrentStore.self) private var store
   @Environment(AppSettings.self) private var settings
+  @Environment(MediaStore.self) private var media
   let router: WindowRouter
   let close: () -> Void
 
@@ -20,7 +21,7 @@ struct MenuBarPopoverView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      SpeedSummary(download: store.statistics.downloadRate, upload: store.statistics.uploadRate)
+      SpeedSummary(download: store.downloadRate, upload: store.statistics.uploadRate)
 
       if let progress = store.overallDownloadProgress {
         VStack(alignment: .leading, spacing: 6) {
@@ -40,9 +41,11 @@ struct MenuBarPopoverView: View {
           .foregroundStyle(.secondary)
       }
 
-      if !active.isEmpty {
+      let videos = media.items.filter(\.isRunning).prefix(3)
+      if !active.isEmpty || !videos.isEmpty {
         VStack(spacing: 10) {
-          ForEach(active.prefix(4)) { torrent in
+          ForEach(videos) { MiniMediaRow(item: $0) }
+          ForEach(active.prefix(5 - videos.count)) { torrent in
             MiniTransferRow(torrent: torrent)
           }
         }
@@ -68,6 +71,12 @@ struct MenuBarPopoverView: View {
             close()
           }
           .help("Add a magnet link")
+          Button("Download Video or Audio…", systemImage: "play.rectangle.on.rectangle") {
+            router.showMainWindow()
+            store.downloadMedia()
+            close()
+          }
+          .help("Download video or audio from a link")
           Button("Settings…", systemImage: "gear") {
             router.showSettings()
             close()

@@ -19,8 +19,11 @@ enum PanelMetrics {
   /// Where sidebar lists start: right below the window controls. They add their own space above
   /// the first header, so starting at `toolbarZone` would leave a gap.
   static let sidebarToolbarZone: CGFloat = 26
-  /// Toolbar spacers that keep controls aligned with the panels below them.
-  static let leadingToolbarSpacer: CGFloat = 124
+  /// While the sidebar is open its toolbar button is this wide: it sits at the panel's right edge
+  /// and pushes the window title past the panel, in line with the list.
+  static let sidebarButtonWidth: CGFloat = 168
+  /// From the button's right edge to the end of that space.
+  static let sidebarButtonTrailing: CGFloat = 26
   /// The inspector's title and close button fill the toolbar directly above the panel, plus a
   /// gap that keeps the neighbouring controls clear of it.
   static let inspectorHeaderWidth: CGFloat = inspectorWidth + 12
@@ -36,7 +39,8 @@ enum PanelMetrics {
     let trailing = inspector ? inspectorWidth + margin : 0
     return max(980, leading + minimumContentWidth + trailing)
   }
-  static var animation: Animation { .spring(duration: 0.42, bounce: 0.12) }
+  static let spring = Spring(duration: 0.42, bounce: 0.12)
+  static var animation: Animation { .spring(spring) }
 }
 
 /// The main window: the native toolbar on top, and below it the transfer list flanked by two
@@ -44,6 +48,7 @@ enum PanelMetrics {
 struct MainWindow: View {
   @Environment(TorrentStore.self) private var store
   @Environment(AppSettings.self) private var settings
+  @Environment(MediaStore.self) private var media
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("showsSidebarPanel") private var showsSidebar = true
   @AppStorage("showsInspectorPanel") private var showsInspector = true
@@ -61,6 +66,8 @@ struct MainWindow: View {
     Group {
       if showsTransfers {
         TransfersView()
+      } else if store.sidebarSelection == .media {
+        MediaView()
       } else {
         FeedsView()
       }
@@ -105,38 +112,23 @@ struct MainWindow: View {
     .navigationSubtitle(subtitle)
     .toolbar {
       ToolbarItem(placement: .navigation) {
-        // Buttons rather than toggles: toolbar toggles can re-fire their binding when the
-        // window builds its toolbar, silently flipping the setting.
-        Button(showsSidebar ? "Hide Sidebar" : "Show Sidebar", systemImage: "sidebar.leading") {
-          showsSidebar.toggle()
-        }
-        .help(showsSidebar ? "Hide the sidebar" : "Show the sidebar")
+        SidebarToolbarButton(isOpen: showsSidebar) { showsSidebar.toggle() }
       }
-      // On the open panel the button sits directly on the panel's glass, like the window controls.
-      .sharedBackgroundVisibility(showsSidebar ? .hidden : .automatic)
-
-      // Pushes the window title past the sidebar panel.
-      if showsSidebar {
-        ToolbarItem(placement: .navigation) {
-          Color.clear
-            .frame(width: PanelMetrics.leadingToolbarSpacer, height: 1)
-            .accessibilityHidden(true)
-        }
-        .sharedBackgroundVisibility(.hidden)
-      }
+      .sharedBackgroundVisibility(.hidden)
 
       ToolbarItem(placement: .primaryAction) {
         Menu {
           Button("Open Torrent File…", systemImage: "document.badge.plus") { isImporting = true }
           Button("Add Magnet Link…", systemImage: "link.badge.plus") { store.isAddingMagnet = true }
+          Button("Download Video or Audio…", systemImage: "play.rectangle.on.rectangle") { store.downloadMedia() }
           Divider()
           Button("Create Torrent…", systemImage: "square.and.arrow.up") { store.isCreatingTorrent = true }
         } label: {
           Label("Add Transfer", systemImage: "plus")
         } primaryAction: {
-          isImporting = true
+          if store.sidebarSelection == .media { store.downloadMedia() } else { isImporting = true }
         }
-        .help("Add a torrent file or magnet link")
+        .help(store.sidebarSelection == .media ? "Download video or audio from a link" : "Add a torrent file or magnet link")
       }
 
       ToolbarItemGroup(placement: .primaryAction) {
@@ -160,7 +152,7 @@ struct MainWindow: View {
 
       ToolbarItem(placement: .primaryAction) {
         ToolbarSearchField(
-          text: $store.searchText, prompt: showsTransfers ? String(localized: "Search Transfers") : String(localized: "Search Feeds"),
+          text: $store.searchText, prompt: searchPrompt,
           focusRequest: store.searchFocusRequest
         )
         .frame(width: PanelMetrics.searchFieldWidth)
@@ -231,12 +223,67 @@ struct MainWindow: View {
     return String(localized: "Remove \(request.names.count) Transfers?")
   }
 
+  private var searchPrompt: String {
+    if showsTransfers { return String(localized: "Search Transfers") }
+    return store.sidebarSelection == .media ? String(localized: "Search") : String(localized: "Search Feeds")
+  }
+
   private var subtitle: String {
-    let stats = store.statistics
-    if stats.downloadRate >= 1 || stats.uploadRate >= 1 {
-      return "↓ \(Format.rate(stats.downloadRate))   ↑ \(Format.rate(stats.uploadRate))"
-    }
+    // Nothing to count yet. Working it out anyway would hold up the window at launch.
+    guard store.hasLoaded else { return "" }
+    let download = store.downloadRate
+    let upload = store.statistics.uploadRate
+    if download >= 1 || upload >= 1 { return "↓ \(Format.rate(download))   ↑ \(Format.rate(upload))" }
+    if store.sidebarSelection == .media { return String(localized: "\(media.items.count) items") }
     return String(localized: "\(store.visibleTorrents.count) transfers")
+  }
+}
+
+/// Shows or hides the sidebar. Closed, it's a toolbar button next to the window controls. Open, it's
+/// at the panel's right edge, directly on its glass. It slides between the two with the panel: one
+/// view changing size moves smoothly, which separate toolbar items don't.
+///
+/// A button rather than a toggle: toolbar toggles can re-fire their binding when the window builds
+/// its toolbar, silently flipping the setting.
+private struct SidebarToolbarButton: View {
+  let isOpen: Bool
+  let action: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// 0 while closed, 1 while open, and in between while it slides.
+  @State private var position: CGFloat?
+  private static let size: CGFloat = 36
+
+  var body: some View {
+    let position = position ?? (isOpen ? 1 : 0)
+    Button(isOpen ? "Hide Sidebar" : "Show Sidebar", systemImage: "sidebar.leading", action: action)
+      .labelStyle(.iconOnly)
+      .buttonStyle(.plain)
+      .imageScale(.large)
+      .frame(width: Self.size, height: Self.size)
+      .contentShape(.circle)
+      .glassEffect(isOpen ? .identity : .regular.interactive(), in: .circle)
+      .padding(.trailing, max(PanelMetrics.sidebarButtonTrailing * position, 0))
+      .frame(width: max(Self.size + (PanelMetrics.sidebarButtonWidth - Self.size) * position, Self.size), alignment: .trailing)
+      .help(isOpen ? "Hide the sidebar" : "Show the sidebar")
+      .task(id: isOpen) { await slide(to: isOpen ? 1 : 0) }
+  }
+
+  /// Follows the panel's spring one frame at a time. The toolbar sizes its items by their final width
+  /// and would skip an ordinary animation, moving the button and the window title in one jump.
+  private func slide(to target: CGFloat) async {
+    guard let start = position, start != target, !reduceMotion else {
+      position = target
+      return
+    }
+    let spring = PanelMetrics.spring
+    let began = ContinuousClock.now
+    while !Task.isCancelled {
+      let elapsed = (ContinuousClock.now - began) / .seconds(1)
+      guard elapsed < spring.settlingDuration else { break }
+      position = start + spring.value(target: target - start, time: elapsed)
+      try? await Task.sleep(for: .milliseconds(8))
+    }
+    if !Task.isCancelled { position = target }
   }
 }
 
@@ -253,7 +300,7 @@ struct FloatingPanel<Content: View>: View {
     content
       .frame(maxHeight: .infinity, alignment: .top)
       .clipShape(PanelMetrics.panelShape)
-      .glassEffect(.regular, in: PanelMetrics.panelShape)
+      .raisedGlass(in: PanelMetrics.panelShape)
   }
 }
 
@@ -361,6 +408,7 @@ struct EmptyLibraryView: View {
         HStack(spacing: 10) {
           Button("Open Torrent File…", systemImage: "document.badge.plus") { store.isImportingTorrentFile = true }
           Button("Add Magnet Link…", systemImage: "link.badge.plus") { store.isAddingMagnet = true }
+          Button("Download Video or Audio…", systemImage: "play.rectangle.on.rectangle") { store.downloadMedia() }
         }
         .buttonStyle(.glass)
         .controlSize(.large)
@@ -407,7 +455,7 @@ struct TransferOverviewBar: View {
   var body: some View {
     let stats = store.statistics
     HStack(spacing: 18) {
-      OverviewStat(title: "Download", value: Format.rate(stats.downloadRate, idle: Format.zeroRate), symbol: "arrow.down", tint: .download)
+      OverviewStat(title: "Download", value: Format.rate(store.downloadRate, idle: Format.zeroRate), symbol: "arrow.down", tint: .download)
       OverviewStat(title: "Upload", value: Format.rate(stats.uploadRate, idle: Format.zeroRate), symbol: "arrow.up", tint: .upload)
       if density != .minimal {
         Divider().frame(height: 22)
@@ -429,7 +477,7 @@ struct TransferOverviewBar: View {
     .padding(.horizontal, 20)
     .padding(.vertical, 9)
     .fixedSize()
-    .glassEffect(.regular, in: .capsule)
+    .raisedGlass(in: .capsule)
     .help(stats.isListening ? "Listening on port \(stats.listenPort.formatted(.number.grouping(.never))) · \(stats.dhtNodes) DHT nodes" : "Not accepting incoming connections")
   }
 }
@@ -498,6 +546,6 @@ private struct SelectionActionBar: View {
     .padding(.horizontal, 6)
     .padding(.vertical, 5)
     .fixedSize()
-    .glassEffect(.regular.interactive(), in: .capsule)
+    .raisedGlass(in: .capsule, isInteractive: true)
   }
 }

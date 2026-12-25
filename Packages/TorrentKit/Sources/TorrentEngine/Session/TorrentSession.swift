@@ -128,22 +128,31 @@ public actor TorrentSession {
     loopTask = nil
     pathMonitor?.cancel()
     wake()
-    for id in order {
-      guard let controller = controllers[id] else { continue }
-      await controller.stop(announce: true)
-      await controller.persistNow()
+    let announcements = await withTaskGroup(of: Task<Void, Never>?.self) { group in
+      for id in order {
+        guard let controller = controllers[id] else { continue }
+        group.addTask {
+          let stopping = await controller.stop(announce: true)
+          await stopping?.save.value
+          await controller.persistNow()
+          return stopping?.announce
+        }
+      }
+      var tasks: [Task<Void, Never>] = []
+      for await task in group { if let task { tasks.append(task) } }
+      return tasks
     }
     if let dht {
       let nodes = await dht.exportNodes()
       if let data = try? JSONEncoder().encode(nodes) { await database.setValue(data, for: "dht.nodes") }
       await dht.stop()
     }
-    saveTotals()
+    await saveTotals().value
     lpd?.close()
     listener?.cancel()
     await streamServer?.stop()
-    // Give the final resume writes a moment to reach the database.
-    try? await Task.sleep(for: .milliseconds(300))
+    // Everything is saved. Trackers get a moment to hear that transfers stopped, but no longer.
+    await Self.wait(for: announcements, atMost: .milliseconds(300))
     await database.close()
     for (_, continuation) in updateContinuations { continuation.finish() }
     eventContinuation.finish()
@@ -593,11 +602,30 @@ public actor TorrentSession {
   private var sessionBase: (down: Int64, up: Int64) = (0, 0)
   private var lastTotalsSave = ContinuousClock.now
 
-  private func saveTotals() {
+  @discardableResult
+  private func saveTotals() -> Task<Void, Never> {
     let totals = [statistics.allTimeDownloaded, statistics.allTimeUploaded]
-    guard let data = try? JSONEncoder().encode(totals) else { return }
     let database = self.database
-    Task { await database.setValue(data, for: "stats") }
+    return Task {
+      guard let data = try? JSONEncoder().encode(totals) else { return }
+      await database.setValue(data, for: "stats")
+    }
+  }
+
+  private static func wait(for tasks: [Task<Void, Never>], atMost limit: Duration) async {
+    guard !tasks.isEmpty else { return }
+    let (finished, done) = AsyncStream<Void>.makeStream()
+    let all = Task {
+      for task in tasks { await task.value }
+      done.finish()
+    }
+    let timer = Task {
+      try? await Task.sleep(for: limit)
+      done.finish()
+    }
+    for await _ in finished {}
+    all.cancel()
+    timer.cancel()
   }
 
   /// Decides which torrents run, honouring force-start, queue limits and seeding goals.

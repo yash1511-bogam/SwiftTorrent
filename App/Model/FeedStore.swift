@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import OSLog
+import TorrentEngine
 
 struct Feed: Codable, Identifiable, Hashable {
   var id = UUID()
@@ -132,16 +133,20 @@ final class FeedStore {
     let words = feed.autoDownloadFilter.lowercased().split(separator: " ").map(String.init)
     guard !words.isEmpty else { return }
     for item in newItems where words.allSatisfy({ item.title.lowercased().contains($0) }) {
-      download(item)
+      download(item, isAutomatic: true)
     }
   }
 
-  func download(_ item: FeedItem) {
+  /// - Parameter isAutomatic: Whether a feed's rule chose it, rather than the person, who then isn't
+  ///   asked where to save it.
+  func download(_ item: FeedItem, isAutomatic: Bool = false) {
     guard let target = item.torrentURL ?? item.link?.absoluteString else { return }
     if target.lowercased().hasPrefix("magnet:") {
-      store.addMagnet(target)
+      var options = AddTorrentOptions()
+      if isAutomatic { options.saveDirectory = store.settings.downloadFolder }
+      store.addMagnet(target, options: options)
     } else if let url = URL(string: target) {
-      Task { await store.downloadTorrent(from: url) }
+      Task { await store.downloadTorrent(from: url, isAutomatic: isAutomatic) }
     }
     mark(item, read: true, downloaded: true)
   }

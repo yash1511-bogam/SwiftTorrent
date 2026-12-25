@@ -62,11 +62,26 @@
         },
       ],
     }, {
+      "kind": "folder",
+      "path": "Media Service",
+      "target-membership": [
+        "SwiftTorrent Media Service",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "SwiftTorrent Media Service",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/SwiftTorrent.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/SwiftTorrent Widget Extension.appex", "id": "88802AB7278A74BFA2001BEF", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "SwiftTorrent/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/SwiftTorrent Media Service.xpc", "id": "4D8E21A7C93B4F60A5D17E02", "type": "wrapper.xpc-service", "index": false, "target-membership": [ { "build-phase": "SwiftTorrent/copy/Embed XPC Services", "header-preservation": "remove-on-copy" } ] },
       ],
     },
     { "kind": "folder", "path": "Shared", "target-membership": [ "SwiftTorrent", "SwiftTorrent Widget Extension" ] },
@@ -80,6 +95,7 @@
       "legacy-provisioning-style": "automatic",
       "dependencies": [
         "SwiftTorrent Widget Extension",
+        "SwiftTorrent Media Service",
       ],
       "build-phases": [
         "compile-sources",
@@ -89,12 +105,22 @@
           "name": "Embed Foundation Extensions",
           "bundle-base-path": "plugins-directory",
         },
+        {
+          "kind": "copy",
+          "name": "Embed XPC Services",
+          "bundle-base-path": "contents-directory",
+          "relative-path": "XPCServices",
+        },
         "frameworks",
       ],
       "package-product-members": [
         {
           "package": "TorrentKit",
           "product-name": "TorrentKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "TorrentKit",
+          "product-name": "MediaKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "Sparkle",
@@ -157,6 +183,57 @@
         "MACOSX_DEPLOYMENT_TARGET": "26.0",
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.new.4a9493cd-a8ca-4a1b-bc9c-1b0f0facd177.widget-extension",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "SUPPORTED_PLATFORMS": "macosx",
+        "SUPPORTS_MACCATALYST": "NO",
+      },
+    }, {
+      "name": "SwiftTorrent Media Service",
+      "id": "B7F04C6E1D2A4835964EC1D9",
+      "product": "Products/SwiftTorrent Media Service.xpc",
+      "product-type": "xpc-service",
+      "legacy-provisioning-style": "automatic",
+      "build-phases": [
+        "compile-sources",
+        "resources",
+        "frameworks",
+        {
+          "kind": "script",
+          "shell": "/bin/sh",
+          "name": "Embed yt-dlp and FFmpeg",
+          "input-paths": [
+            "$(SRCROOT)/Scripts/fetch-media-tools.sh",
+            "$(SRCROOT)/Scripts/embed-media-tools.sh",
+            "$(SRCROOT)/Scripts/media-tools/qjs",
+            "$(SRCROOT)/Scripts/media-tools/console.js",
+          ],
+          "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Tools/embedded",
+          ],
+          "script": "\"$SRCROOT/Scripts/embed-media-tools.sh\"\n",
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "TorrentKit",
+          "product-name": "MediaKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-",
+        "CURRENT_PROJECT_VERSION": "1",
+        "ENABLE_APP_SANDBOX": "NO",
+        "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Media Service/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "SwiftTorrent Media Service",
+        "LM_SKIP_METADATA_EXTRACTION": "YES",
+        "MACOSX_DEPLOYMENT_TARGET": "26.0",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.new.4a9493cd-a8ca-4a1b-bc9c-1b0f0facd177.media-service",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SKIP_INSTALL": "YES",
         "SUPPORTED_PLATFORMS": "macosx",

@@ -1,0 +1,65 @@
+# Tests SwiftTorrent, builds it for Apple silicon and publishes it under Releases, for every push to
+# main. Intel Macs aren't supported: the project only builds arm64, and the packaging script fails if
+# any Intel code is left.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push replaces a build that's still running.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build for Apple silicon
+    # An Apple silicon Mac. The project format and the macOS 27.3 SDK need a recent Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Choose the newest Xcode
+        run: |
+          test "$(uname -m)" = arm64
+          xcode=$(ls -d /Applications/Xcode_27.*.app | grep -E '/Xcode_27\.[0-9]+\.app$' | sort -V | tail -1)
+          sudo xcode-select --switch "$xcode"
+          xcodebuild -version
+
+      - name: Restore yt-dlp, FFmpeg and QuickJS
+        uses: actions/cache@v6
+        with:
+          path: Vendor/MediaTools
+          key: media-tools-${{ hashFiles('Scripts/fetch-media-tools.sh', 'Scripts/media-tools/*') }}
+
+      - name: Test
+        run: swift test --package-path Packages/TorrentKit
+
+      - name: Build and package
+        run: Scripts/package-ci.sh "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          version=$(cat version)
+          {
+            if [ -n "$MESSAGE" ]; then printf '%s\n\n' "$MESSAGE" | grep -v '^Co-Authored-By:' || true; fi
+            echo "---"
+            echo "For Macs with Apple silicon (M1 or later) and macOS 26 or later. Intel Macs aren't supported."
+            echo
+            echo "This automatic build isn't notarized by Apple. The first time you open it, macOS blocks it: go to System Settings › Privacy & Security and click **Open Anyway**."
+          } > notes.md
+          # Not marked as the latest release: that's where the app looks for updates, and only
+          # Scripts/package-release.sh makes those.
+          gh release create "v$version-build.$GITHUB_RUN_NUMBER" ./*.dmg ./*.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "SwiftTorrent $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest=false

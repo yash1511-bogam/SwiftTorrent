@@ -19,6 +19,8 @@ SwiftTorrent.app ─────────────── SwiftUI + AppKit 
 | --- | --- | --- |
 | `Packages/TorrentKit/Sources/TorrentCore` | Swift package | Bencode, metainfo (v1/v2/hybrid), magnet links, bitfields, storage layout, Merkle verification, piece picker, bandwidth primitives, torrent creation |
 | `Packages/TorrentKit/Sources/TorrentEngine` | Swift package | Network transport, peer wire protocol, encryption, trackers, DHT, Local Peer Discovery, disk storage, resume database, torrent controllers, session, streaming server |
+| `Packages/TorrentKit/Sources/MediaKit` | Swift package | Video and audio downloads: options, yt-dlp's arguments and output, running the tools, the media service's protocol |
+| `Media Service/` | XPC service | Runs yt-dlp and FFmpeg for the app |
 | `App/` | SwiftTorrent | Interface, models, integrations (Dock, menu bar, notifications, widgets bridge), App Intents |
 | `Widget Extension/` | Widget extension | Small/medium/large widgets, Control Center controls |
 | `Shared/` | App + extension | App Group access, shared transfer snapshot, command queue, shared intents, formatting, brand glyph |
@@ -78,7 +80,7 @@ per second only while something is active and otherwise sleeps until woken.
 
 ## Interface
 
-- **Window** — native unified toolbar over a neutral canvas (near-black / white, pure black/white
+- **Window** — native unified toolbar over a neutral canvas (near-black / soft grey, pure black/white
   with Increase Contrast). Floating Liquid Glass panels: the sidebar (source list) and the
   inspector, both reaching the top edge; toolbar controls align with the panels. A floating glass
   overview capsule; a contextual action capsule morphs out of it on selection.
@@ -88,9 +90,19 @@ per second only while something is active and otherwise sleeps until woken.
   Pieces (availability map) and Activity (speed chart, events).
 - **Colours** — the system accent colour (selection, downloads), system green (uploads/seeding),
   purple (checking) and red (errors); no custom accent overrides the person's setting.
-- **Settings** — a window with the same glass sidebar as the main one, in three groups: App
-  (General, Appearance, Notifications, Widgets), Transfers (Downloads, Queue, Bandwidth) and Network
-  (Connection, Privacy, Advanced). It shares its state with the main window, so changes show in both.
+- **Help** — a window opened from the Help menu, the sidebar's ? button, Settings › General or the menu
+  bar icon's menu.
+- **Where downloads go** — the downloads folder, or a question each time (Settings › Downloads). RSS
+  rules and Shortcuts never ask.
+- **Colours in Light Mode** — a soft grey canvas with white panels and cards (`Palette.swift`). Glass
+  follows the tint chosen in System Settings in both modes.
+- **Video & Audio** — a link bar for one or more links, format and quality choices, and the downloads.
+  Links are looked up a few at a time, each with its own result or error.
+- **Settings** — a window with the same glass sidebar as the main one, in four groups: App
+  (General, Appearance, Notifications, Widgets), Transfers (Downloads, Queue, Bandwidth), Network
+  (Connection, Privacy, Advanced) and About (Open Source). It shares its state with the main window, so
+  changes show in both. `WindowGrouping` attaches Settings, Help and Sparkle's windows to the main window:
+  Mission Control shows them as one, and the front one keeps the focus until it closes.
 - **Updates** — Sparkle checks GitHub Releases. A newer version appears above the storage bar in the
   sidebar, in Settings › General and in the menus. See RELEASE.md.
 - **Language** — follows the system language, or the one chosen for SwiftTorrent in System Settings ›
@@ -101,24 +113,44 @@ per second only while something is active and otherwise sleeps until woken.
 - **First launch** — a permissions screen (notifications, download folder, local network, default
   app, open at login, menu bar), revisitable from Settings › General.
 
+## Video and audio downloads
+
+The app is sandboxed, which rules out running tools like yt-dlp and FFmpeg freely, so an XPC service
+without a sandbox runs them. macOS starts it with the first lookup, and it quits 15 seconds after the
+last one finishes, so it uses no memory otherwise.
+
+- **Tools** — `Scripts/fetch-media-tools.sh` downloads pinned, checksummed versions into
+  `Vendor/MediaTools`, and `Scripts/embed-media-tools.sh` (a build phase) puts them inside the service.
+  Sites change often, so when a download fails in a way a newer yt-dlp might fix, `MediaTools` fetches
+  the latest release, checks it against its published checksum and tries once more.
+- **YouTube** needs a JavaScript engine. `js/qjs` runs macOS's own, about ten times faster than
+  QuickJS, which is the fallback. Those scripts get no network, no writing and no access to home folders.
+- **Lookups** are saved for an hour, so a download starts without asking the site again.
+- **Files** are finished in the service's folder and handed over as an open file. The app saves them
+  with its own access, cloning instead of copying on the same disk, so the service never needs access
+  to people's folders.
+- **Playing early** uses the site's own stream (HLS, or a file with picture and sound) while the
+  download continues separately. Sites without one can be played once the download is done.
+
 ## System integration
 
 | Feature | Implementation |
 | --- | --- |
-| Dock | `NSDockTile` content view only while transferring: the system-rendered icon for the current icon style, dimmed, with a progress ring (download) or up arrow (upload). Idle → native icon. |
+| Dock | `NSDockTile` content view only while transferring: the system-rendered icon for the current icon style, dimmed and filling with its own colours from bottom to top. `ActiveTransfers` combines every download by size, or every upload toward its seeding goal (or a ratio of 1) when nothing is downloading. Idle → native icon. |
 | Menu bar | `NSStatusItem` showing only the vortex template glyph: click for a SwiftUI popover, right-click for a command menu. Optional. |
 | Notifications | `UNUserNotificationCenter` with a Show in Finder action; provisional first, optional sound. |
 | Widgets | WidgetKit small/medium/large with interactive pause/resume and an alternative-speeds toggle. |
 | Control Center | `ControlWidgetToggle` (alternative speeds) and `ControlWidgetButton` (pause all), macOS 26+. |
 | App Intents | Status, pause/resume all, toggle speeds, add magnet link, pause/resume a transfer entity. |
 | Floating panel | A floating mini transfers window (`.windowLevel(.floating)`). |
-| Live Activities | ActivityKit on macOS 27.3 and later: a progress icon in the menu bar while downloading, with details and Pause when opened. macOS only lets the frontmost app start one; updates continue in the background. Earlier versions use the menu bar item, Dock tile and floating panel. |
+| Live Activities | ActivityKit on macOS 27.3 and later: the app icon filling in the menu bar while transferring; opened, it lists up to four transfers with their speeds, and Pause. macOS only lets the frontmost app start one; updates continue in the background. Earlier versions use the menu bar item, Dock tile and floating panel. |
 
 Widgets and controls never run the engine. They read a small JSON snapshot in the App Group
 container and send commands through a file-locked queue plus a Darwin notification that wakes the
 app.
 
 ## Performance notes
+- Quitting hides the windows at once, waits for every save, and gives trackers at most 0.3 seconds.
 - No timers while idle: the session loop, Dock tile and menu bar only change on events.
 - The Dock tile redraws in half-percent steps; widgets reload on meaningful changes and at most
   once a minute while active.

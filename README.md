@@ -1,8 +1,10 @@
 # SwiftTorrent
 
 A native BitTorrent client for Macs with Apple silicon, written entirely in Swift with SwiftUI,
-AppKit and Liquid Glass. No Electron, no web views, no third-party dependencies except
-[Sparkle](https://sparkle-project.org) for app updates.
+AppKit and Liquid Glass. No Electron and no web views. It uses [Sparkle](https://sparkle-project.org)
+for app updates, and [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and
+[QuickJS](https://github.com/quickjs-ng/quickjs) for video and audio downloads. They're inside the app,
+so there's nothing else to install.
 
 ![App icon in every appearance](Docs/Images/app-icon-appearances.png)
 
@@ -16,7 +18,10 @@ AppKit and Liquid Glass. No Electron, no web views, no third-party dependencies 
 - **Interface** — floating Liquid Glass sidebar and inspector, customizable transfer table, file
   hierarchy, peers, trackers, piece map and live speed chart; native colours, Dark Mode, Light Mode
   and Increase Contrast.
-- **System integration** — live Dock progress ring, menu bar item, Live Activities (macOS 27.3), notifications, widgets, Control
+- **Video and audio from the web** — paste one or more links and choose MP4, MOV, MKV, WebM, AVI, FLV,
+  MP3, M4A, WAV, FLAC, ALAC, AAC, Opus, OGG or the original, in any quality the site offers. Plays
+  while it downloads where the site allows it.
+- **System integration** — Dock icon that fills from bottom to top, menu bar item, Live Activities (macOS 27.3), notifications, widgets, Control
   Center controls, App Intents and Shortcuts, RSS feeds with auto-download rules.
 - **Languages** — follows the system language: English, German, Spanish, French, Hindi, Italian,
   Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese.

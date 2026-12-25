@@ -41,3 +41,6 @@ build-*/
 # A project or workspace named like a build directory
 !*.xcodeproj/
 !*.xcworkspace/
+
+# yt-dlp, FFmpeg and QuickJS, fetched by Scripts/fetch-media-tools.sh
+Vendor/MediaTools/

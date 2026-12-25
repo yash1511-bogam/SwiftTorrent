@@ -13,6 +13,7 @@ final class WindowRouter {
 
   func showMainWindow() {
     NSApp.activate()
+    WindowGrouping.dismissCompanions()
     if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
       window.makeKeyAndOrderFront(nil)
     } else if let openWindow {
@@ -31,6 +32,11 @@ final class WindowRouter {
 
   func showMiniPanel() {
     openWindow?(id: "mini")
+  }
+
+  func showHelp() {
+    NSApp.activate()
+    openWindow?(id: "help")
   }
 
   func showSettings() {
@@ -166,6 +172,8 @@ final class CompletionNotifier: NSObject, UNUserNotificationCenterDelegate {
   static let revealAction = "REVEAL"
   var onOpen: ((TorrentID?) -> Void)?
   var onReveal: ((TorrentID) -> Void)?
+  var onOpenMedia: (() -> Void)?
+  var onRevealMedia: ((String) -> Void)?
   private let center = UNUserNotificationCenter.current()
 
   func configure() {
@@ -186,6 +194,14 @@ final class CompletionNotifier: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func post(title: String, body: String, id: TorrentID, sound: Bool, category: String? = nil) {
+    post(title: title, body: body, info: ["torrent": id.rawValue], sound: sound, category: category)
+  }
+
+  func post(title: String, body: String, mediaID: String, sound: Bool) {
+    post(title: title, body: body, info: ["media": mediaID], sound: sound, category: Self.completedCategory)
+  }
+
+  private func post(title: String, body: String, info: [String: String], sound: Bool, category: String?) {
     Task {
       var status = await center.notificationSettings().authorizationStatus
       if status == .notDetermined {
@@ -197,7 +213,7 @@ final class CompletionNotifier: NSObject, UNUserNotificationCenterDelegate {
       let content = UNMutableNotificationContent()
       content.title = title
       content.body = body
-      content.userInfo = ["torrent": id.rawValue]
+      content.userInfo = info
       content.threadIdentifier = "transfers"
       if let category { content.categoryIdentifier = category }
       if sound { content.sound = .default }
@@ -213,8 +229,13 @@ final class CompletionNotifier: NSObject, UNUserNotificationCenterDelegate {
 
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
     let raw = response.notification.request.content.userInfo["torrent"] as? String
+    let media = response.notification.request.content.userInfo["media"] as? String
     let action = response.actionIdentifier
     await MainActor.run {
+      if let media {
+        if action == Self.revealAction { onRevealMedia?(media) } else { onOpenMedia?() }
+        return
+      }
       let id = raw.map { TorrentID(rawValue: $0) }
       if action == Self.revealAction, let id {
         onReveal?(id)

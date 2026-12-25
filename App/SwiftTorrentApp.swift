@@ -11,6 +11,7 @@ struct SwiftTorrentApp: App {
         .environment(appDelegate.store)
         .environment(appDelegate.settings)
         .environment(appDelegate.feeds)
+        .environment(appDelegate.media)
         .environment(appDelegate.updates)
         .captureWindowRouter(appDelegate.router)
     }
@@ -27,6 +28,7 @@ struct SwiftTorrentApp: App {
     Window("Mini Transfers", id: "mini") {
       MiniTransfersPanel()
         .environment(appDelegate.store)
+        .environment(appDelegate.media)
         .environment(appDelegate.settings)
     }
     .windowStyle(.hiddenTitleBar)
@@ -41,6 +43,7 @@ struct SwiftTorrentApp: App {
 
     Window("SwiftTorrent Help", id: "help") {
       HelpView()
+        .groupedWithMainWindow()
     }
     .windowResizability(.contentMinSize)
     .defaultSize(width: 480, height: 640)
@@ -50,8 +53,9 @@ struct SwiftTorrentApp: App {
 
     WindowGroup("Player", id: "player", for: StreamRequest.self) { $request in
       if let request {
-        StreamPlayerView(request: request)
+        PlayerView(request: request)
           .environment(appDelegate.store)
+          .environment(appDelegate.media)
       }
     }
     .defaultSize(width: 960, height: 560)
@@ -64,6 +68,7 @@ struct SwiftTorrentApp: App {
         .environment(appDelegate.store)
         .environment(appDelegate.updates)
         .environment(appDelegate.settings)
+        .groupedWithMainWindow()
     }
     .windowToolbarStyle(.unified)
     .windowResizability(.contentSize)
@@ -98,7 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   let settings: AppSettings
   let store: TorrentStore
   let feeds: FeedStore
+  let media: MediaStore
   let router = WindowRouter()
+  private let windowGroup = WindowGrouping.shared
   let dockProgress = DockProgressController()
   let notifier = CompletionNotifier()
   let updates = UpdateController()
@@ -109,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var commands: CommandObserver?
   private var configurationPush: Task<Void, Never>?
   private var lastUpdate: SessionUpdate?
+  private var lastUploads: [TorrentID: Date] = [:]
+  private var uploadExpiry: Task<Void, Never>?
+  private static let uploadHold: TimeInterval = 10
   private var isTerminating = false
   #if DEBUG
   private var debugAutomation: DebugAutomation?
@@ -124,7 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.settings = settings
     store = TorrentStore(session: session, settings: settings)
     feeds = FeedStore(store: store, storageURL: support.appending(path: "Feeds.json"))
+    media = MediaStore(settings: settings, storageURL: support.appending(path: "Media.json"))
     super.init()
+    store.media = media
   }
 
   private var launchedAsLoginItem = false
@@ -152,8 +164,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       guard let self, self.settings.notifyOnErrors else { return }
       self.notifier.post(title: String(localized: "“\(name)” Stopped"), body: message, id: id, sound: false)
     }
+    media.onChange = { [weak self] in
+      guard let self else { return }
+      self.refreshStatus(self.lastUpdate ?? SessionUpdate(torrents: [], statistics: SessionStatistics()))
+    }
+    media.onCompletion = { [weak self] item in
+      guard let self, self.settings.notifyOnCompletion else { return }
+      self.notifier.post(
+        title: String(localized: "Download Complete"), body: item.title, mediaID: item.id, sound: self.settings.playCompletionSound)
+    }
+    media.onFailure = { [weak self] item, message in
+      guard let self, self.settings.notifyOnErrors else { return }
+      self.notifier.post(title: String(localized: "“\(item.title)” Stopped"), body: message, mediaID: item.id, sound: false)
+    }
     store.start()
     feeds.start()
+    media.start()
     updates.start()
 
     notifier.configure()
@@ -162,6 +188,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       self?.router.showMainWindow()
     }
     notifier.onReveal = { [weak self] id in self?.store.revealInFinder([id]) }
+    notifier.onOpenMedia = { [weak self] in
+      self?.store.sidebarSelection = .media
+      self?.router.showMainWindow()
+    }
+    notifier.onRevealMedia = { [weak self] id in self?.media.reveal(id: id) }
 
     #if DEBUG
     debugAutomation = DebugAutomation(store: store, settings: settings, router: router)
@@ -201,8 +232,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard !isTerminating else { return .terminateLater }
     isTerminating = true
+    // Quitting looks instant; saving finishes out of sight.
+    for window in NSApp.windows where window.isVisible { window.orderOut(nil) }
+    statusItem?.remove()
+    statusItem = nil
     widgets.appWillTerminate()
     dockProgress.update(.idle)
+    media.shutdown()
     let session = store.session
     Task {
       await liveActivity?.endAll()
@@ -226,22 +262,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Updates the Dock, menu bar, Live Activity and widgets.
   private func refreshStatus(_ update: SessionUpdate) {
-    if settings.showDockProgress {
-      let downloading = update.torrents.filter { $0.activity == .downloading || $0.activity == .fetchingMetadata }
-      if downloading.isEmpty {
-        dockProgress.update(update.statistics.uploadRate >= 1024 ? .uploading : .idle)
-      } else if let progress = store.overallDownloadProgress {
-        dockProgress.update(.downloading(fraction: progress))
-      } else {
-        dockProgress.update(.preparing)
-      }
-    } else {
-      dockProgress.update(.idle)
-    }
-    statusItem?.update(downloadRate: update.statistics.downloadRate, uploadRate: update.statistics.uploadRate)
-    liveActivity?.update(update.torrents, statistics: update.statistics, isEnabled: settings.showLiveActivity)
+    let active = activeTransfers(in: update.torrents)
+    dockProgress.update(settings.showDockProgress && !active.isEmpty ? .transferring(fraction: active.progress) : .idle)
+    statusItem?.update(downloadRate: store.downloadRate, uploadRate: update.statistics.uploadRate)
+    liveActivity?.update(active, uploadRate: update.statistics.uploadRate, isEnabled: settings.showLiveActivity)
     widgets.publish(
       update, alternativeSpeeds: settings.alternativeSpeedsEnabled, includeCompleted: settings.widgetsIncludeCompleted)
+  }
+
+  /// What's transferring now. Uploads come and go as peers ask for pieces, so one that just went
+  /// quiet still counts for a few seconds, which keeps the icons from flickering.
+  private func activeTransfers(in torrents: [TorrentSnapshot]) -> ActiveTransfers {
+    let now = Date.now
+    for torrent in torrents where ActiveTransfers.isUploading(torrent) { lastUploads[torrent.id] = now }
+    lastUploads = lastUploads.filter { now.timeIntervalSince($0.value) < Self.uploadHold }
+    uploadExpiry?.cancel()
+    uploadExpiry = nil
+    if let next = lastUploads.values.min() {
+      // The engine doesn't publish when nothing changes, so look again once the hold has passed.
+      let delay = max(Self.uploadHold - now.timeIntervalSince(next), 0) + 0.1
+      uploadExpiry = Task { [weak self] in
+        try? await Task.sleep(for: .seconds(delay))
+        guard !Task.isCancelled, let self, let update = self.lastUpdate else { return }
+        self.refreshStatus(update)
+      }
+    }
+    return ActiveTransfers(torrents, recentUploads: Set(lastUploads.keys), others: media.activeItems)
   }
 
   /// Coalesces rapid preference changes (typing in a field) into one engine update.
@@ -264,7 +310,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       case .toggleAlternativeSpeeds: settings.alternativeSpeedsEnabled.toggle()
       case .pause(let id): store.pause([TorrentID(rawValue: id)])
       case .resume(let id): store.resume([TorrentID(rawValue: id)])
-      case .addMagnet(let link): store.addMagnet(link)
+      case .addMagnet(let link):
+        // From Shortcuts, where nobody may be there to answer a question.
+        var options = AddTorrentOptions()
+        options.saveDirectory = settings.downloadFolder
+        store.addMagnet(link, options: options)
       case .open(let id):
         if let id { store.select(TorrentID(rawValue: id)) }
         router.showMainWindow()
@@ -296,8 +346,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let view = MenuBarPopoverView(router: router, close: { [weak self] in self?.statusItem?.closePopover() })
         .environment(store)
         .environment(settings)
+        .environment(media)
       statusItem = StatusItemController(content: view, menu: { [statusMenu] in statusMenu.makeMenu() })
-      statusItem?.update(downloadRate: store.statistics.downloadRate, uploadRate: store.statistics.uploadRate)
+      statusItem?.update(downloadRate: store.downloadRate, uploadRate: store.statistics.uploadRate)
     } else if !settings.showMenuBarItem, let item = statusItem {
       item.remove()
       statusItem = nil

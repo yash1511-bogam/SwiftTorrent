@@ -4,10 +4,11 @@ import UniformTypeIdentifiers
 
 /// Chooses where downloads go, remembering sandbox access to the chosen folder.
 struct DestinationPicker: View {
+  var title: LocalizedStringKey = "Save To"
   @Binding var folder: URL
 
   var body: some View {
-    LabeledContent("Save To") {
+    LabeledContent(title) {
       HStack(spacing: 6) {
         Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path))
           .resizable()
@@ -17,16 +18,7 @@ struct DestinationPicker: View {
           .lineLimit(1)
           .truncationMode(.middle)
         Button("Choose…") {
-          let panel = NSOpenPanel()
-          panel.canChooseDirectories = true
-          panel.canChooseFiles = false
-          panel.canCreateDirectories = true
-          panel.directoryURL = folder
-          panel.prompt = String(localized: "Choose")
-          if panel.runModal() == .OK, let url = panel.url {
-            FolderAccess.remember(url)
-            folder = url
-          }
+          if let url = FolderAccess.choose(startingAt: folder) { folder = url }
         }
       }
     }
@@ -145,6 +137,7 @@ struct AddTorrentSheet: View {
   }
 
   private func add() {
+    guard let folder = settings.folderForDownload(picked: folder, named: info.name) else { return }
     var options = AddTorrentOptions()
     options.saveDirectory = folder
     options.startPaused = !startNow
@@ -203,6 +196,8 @@ struct AddMagnetSheet: View {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Add") {
+            let name = links.count == 1 ? (try? MagnetLink(links[0]))?.displayName : nil
+            guard let folder = settings.folderForDownload(picked: folder, named: name) else { return }
             var options = AddTorrentOptions()
             options.saveDirectory = folder
             options.startPaused = !startNow

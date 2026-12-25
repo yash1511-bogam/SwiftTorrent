@@ -1,12 +1,128 @@
 import AVKit
+import MediaKit
 import SwiftUI
 import TorrentEngine
 
-/// Identifies a file to stream in a player window.
+/// Identifies something to play in a player window while it downloads.
 struct StreamRequest: Codable, Hashable {
   var torrentID: String
   var fileIndex: Int
   var name: String
+  /// Set for a download from the web instead of a torrent.
+  var mediaID: String?
+
+  init(torrentID: String, fileIndex: Int, name: String) {
+    self.torrentID = torrentID
+    self.fileIndex = fileIndex
+    self.name = name
+  }
+
+  init(media item: MediaItem) {
+    self.init(torrentID: "", fileIndex: 0, name: item.title)
+    mediaID = item.id
+  }
+}
+
+/// macOS's own player view, with its floating controls, full screen and picture in picture. SwiftUI's
+/// `VideoPlayer` can crash while loading unless something else has loaded AVKit first.
+private struct PlayerSurface: NSViewRepresentable {
+  let player: AVPlayer
+
+  func makeNSView(context: Context) -> AVPlayerView {
+    let view = AVPlayerView()
+    view.controlsStyle = .floating
+    view.showsFullScreenToggleButton = true
+    view.allowsPictureInPicturePlayback = true
+    view.player = player
+    return view
+  }
+
+  func updateNSView(_ view: AVPlayerView, context: Context) {
+    if view.player !== player { view.player = player }
+  }
+
+  static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) { view.player = nil }
+}
+
+struct PlayerView: View {
+  let request: StreamRequest
+
+  var body: some View {
+    if let id = request.mediaID { MediaPlayerView(id: id, name: request.name) } else { StreamPlayerView(request: request) }
+  }
+}
+
+/// Plays a web download straight from the site while the file arrives separately, so playback starts
+/// right away and skipping ahead only has to buffer from there.
+struct MediaPlayerView: View {
+  @Environment(MediaStore.self) private var media
+  let id: String
+  let name: String
+  @State private var player: AVPlayer?
+  @State private var problem: String?
+  @State private var isBuffering = true
+
+  private var item: MediaItem? { media.items.first { $0.id == id } }
+
+  var body: some View {
+    ZStack {
+      Color.black.ignoresSafeArea()
+      if let player {
+        PlayerSurface(player: player)
+          .ignoresSafeArea()
+        if item?.options.kind == .audio {
+          Image(systemName: "music.note")
+            .font(.system(size: 64))
+            .foregroundStyle(.white.opacity(0.5))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+      }
+      if let problem {
+        ContentUnavailableView("Can’t Play Yet", systemImage: "play.rectangle", description: Text(problem))
+          .foregroundStyle(.white)
+      } else if isBuffering {
+        ProgressView()
+          .controlSize(.large)
+          .padding(20)
+          .glassEffect(.regular, in: .rect(cornerRadius: 18))
+          .accessibilityLabel("Buffering…")
+      }
+    }
+    .navigationTitle(name)
+    .navigationSubtitle(item.map { $0.state == .finished ? "" : MediaStatus.describe($0) } ?? "")
+    .task { await play() }
+    .task {
+      while !Task.isCancelled {
+        isBuffering = player?.timeControlStatus != .playing && player?.timeControlStatus != .paused
+        try? await Task.sleep(for: .milliseconds(300))
+      }
+    }
+    .onDisappear {
+      player?.pause()
+      player = nil
+    }
+  }
+
+  private func play() async {
+    // An address from an earlier lookup may have expired, so the second try asks for a new one.
+    for isRetry in [false, true] {
+      do {
+        let asset = AVURLAsset(url: try await media.stream(for: id))
+        guard try await asset.load(.isPlayable) else { throw MediaError.notStreamable }
+        let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        self.player = player
+        player.play()
+        return
+      } catch let error as MediaError {
+        problem = error.message
+        return
+      } catch {
+        media.forgetStream(for: id)
+        if isRetry { problem = error.localizedDescription }
+      }
+    }
+  }
 }
 
 /// Plays a file while it downloads. The engine's local stream server prioritizes the pieces
@@ -27,7 +143,7 @@ struct StreamPlayerView: View {
     ZStack {
       Color.black.ignoresSafeArea()
       if let player, isPlayable {
-        VideoPlayer(player: player)
+        PlayerSurface(player: player)
           .ignoresSafeArea()
       } else if !isPlayable {
         ContentUnavailableView {

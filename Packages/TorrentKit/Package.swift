@@ -6,6 +6,7 @@ let package = Package(
   platforms: [.macOS(.v26)],
   products: [
     .library(name: "TorrentKit", targets: ["TorrentCore", "TorrentEngine"]),
+    .library(name: "MediaKit", targets: ["MediaKit"]),
   ],
   // Messages people can see use `String(localized:)`, which looks them up in the app's String Catalog
   // (App/Localizable.xcstrings). Add new ones there too.
@@ -19,6 +20,9 @@ let package = Package(
       dependencies: ["TorrentCore"],
       linkerSettings: [.linkedLibrary("sqlite3")]
     ),
+    // Video and audio downloads: options, yt-dlp's arguments and output, and the tools it needs.
+    .target(name: "MediaKit"),
+    .testTarget(name: "MediaKitTests", dependencies: ["MediaKit"]),
     .testTarget(name: "TorrentCoreTests", dependencies: ["TorrentCore"]),
     .testTarget(name: "TorrentEngineTests", dependencies: ["TorrentEngine", "TorrentCore"]),
   ],

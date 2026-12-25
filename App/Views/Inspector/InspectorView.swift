@@ -93,7 +93,7 @@ struct InspectorPanel: View {
     }
     .frame(maxHeight: .infinity, alignment: .top)
     .clipShape(PanelMetrics.panelShape)
-    .glassEffect(.regular, in: PanelMetrics.panelShape)
+    .raisedGlass(in: PanelMetrics.panelShape)
   }
 }
 

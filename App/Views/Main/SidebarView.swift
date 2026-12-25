@@ -5,7 +5,9 @@ import TorrentEngine
 struct SidebarPanel: View {
   @Environment(TorrentStore.self) private var store
   @Environment(FeedStore.self) private var feeds
+  @Environment(MediaStore.self) private var media
   @Environment(UpdateController.self) private var updates
+  @Environment(\.openWindow) private var openWindow
 
   var body: some View {
     @Bindable var store = store
@@ -18,6 +20,12 @@ struct SidebarPanel: View {
                 .badge(store.filterCounts[filter] ?? 0)
                 .tag(SidebarItem.filter(filter))
             }
+          }
+
+          Section("From the Web") {
+            Label("Video & Audio", systemImage: "play.rectangle.on.rectangle")
+              .badge(media.items.count)
+              .tag(SidebarItem.media)
           }
 
           if !store.labels.isEmpty {
@@ -70,9 +78,15 @@ struct SidebarPanel: View {
         }
         Divider()
           .padding(.horizontal, 14)
-        StorageFooter()
-          .padding(.horizontal, 16)
-          .padding(.vertical, 12)
+        HStack(spacing: 10) {
+          StorageFooter()
+            .frame(maxWidth: .infinity)
+          HelpLink { openWindow(id: "help") }
+            .controlSize(.small)
+            .help("SwiftTorrent Help")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
       }
       .animation(.smooth, value: updates.available)
     }
@@ -108,7 +122,7 @@ private struct UpdateNotice: View {
       .controlSize(.small)
     }
     .padding(10)
-    .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 12))
+    .card(cornerRadius: 12, darkOpacity: 0.6)
   }
 }
 
@@ -122,14 +136,16 @@ private struct StorageFooter: View {
     VStack(spacing: 0) {
       if let volume, volume.total > 0 {
         VStack(alignment: .leading, spacing: 6) {
-          HStack(spacing: 6) {
+          HStack(spacing: 5) {
             Image(systemName: "internaldrive")
               .foregroundStyle(.secondary)
             Text(volume.name)
               .lineLimit(1)
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             Text("\(Format.bytes(volume.available)) free")
               .monospacedDigit()
+              .lineLimit(1)
+              .fixedSize()
               .foregroundStyle(.secondary)
           }
           .font(.caption)

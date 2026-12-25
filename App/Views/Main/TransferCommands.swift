@@ -36,6 +36,11 @@ struct TransferCommands: Commands {
         store.isAddingMagnet = true
       }
       .keyboardShortcut("u")
+      Button("Download Video or Audio…") {
+        router.showMainWindow()
+        store.downloadMedia()
+      }
+      .keyboardShortcut("d")
       Button("Add RSS Feed…") {
         router.showMainWindow()
         store.sidebarSelection = .feeds
@@ -129,6 +134,8 @@ struct TransferCommands: Commands {
         Toggle(filter.title, isOn: sectionBinding(.filter(filter)))
           .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
       }
+      Toggle("Video & Audio", isOn: sectionBinding(.media))
+        .keyboardShortcut("0", modifiers: [.command, .option])
       Toggle("Feeds", isOn: sectionBinding(.feeds))
         .keyboardShortcut("0")
       Divider()
