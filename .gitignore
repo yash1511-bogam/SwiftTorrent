@@ -42,5 +42,5 @@ build-*/
 !*.xcodeproj/
 !*.xcworkspace/
 
-# yt-dlp, FFmpeg and QuickJS, fetched by Scripts/fetch-media-tools.sh
-Vendor/MediaTools/
+# yt-dlp, FFmpeg and QuickJS, prepared by Scripts/fetch-media-tools.sh
+Vendor/

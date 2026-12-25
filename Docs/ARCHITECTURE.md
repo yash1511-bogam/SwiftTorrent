@@ -119,8 +119,11 @@ The app is sandboxed, which rules out running tools like yt-dlp and FFmpeg freel
 without a sandbox runs them. macOS starts it with the first lookup, and it quits 15 seconds after the
 last one finishes, so it uses no memory otherwise.
 
-- **Tools** — `Scripts/fetch-media-tools.sh` downloads pinned, checksummed versions into
-  `Vendor/MediaTools`, and `Scripts/embed-media-tools.sh` (a build phase) puts them inside the service.
+- **Tools** — `Scripts/fetch-media-tools.sh` prepares pinned, checksummed versions in
+  `Vendor/MediaTools`. `Scripts/build-ffmpeg.sh` builds FFmpeg from source with every decoder, demuxer
+  and protocol but only the encoders and formats the app offers, and `Scripts/media-tools/shrink.py`
+  repacks yt-dlp's Python modules. Together they take 53 MB instead of 113.
+  `Scripts/embed-media-tools.sh` (a build phase) puts them inside the service.
   Sites change often, so when a download fails in a way a newer yt-dlp might fix, `MediaTools` fetches
   the latest release, checks it against its published checksum and tries once more.
 - **YouTube** needs a JavaScript engine. `js/qjs` runs macOS's own, about ten times faster than

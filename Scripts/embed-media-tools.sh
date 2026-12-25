@@ -1,7 +1,8 @@
 #!/bin/bash
 # Build phase of the media service: puts yt-dlp, FFmpeg and QuickJS inside it and signs them.
 set -euo pipefail
-"$SRCROOT/Scripts/fetch-media-tools.sh"
+# Without Xcode's many variables, which would change how FFmpeg builds.
+env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR="${TMPDIR:-/tmp}" "$SRCROOT/Scripts/fetch-media-tools.sh"
 
 source="$SRCROOT/Vendor/MediaTools"
 destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Tools"

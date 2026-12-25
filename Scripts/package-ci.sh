@@ -58,13 +58,7 @@ version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.pli
 name="SwiftTorrent-$version-$number-arm64.dmg"
 
 echo "▸ Creating ${name}…"
-ln -s /Applications "$work/staging/Applications"
-# Creating images sometimes fails while the system is still scanning new files.
-for attempt in 1 2 3; do
-  hdiutil create -volname SwiftTorrent -srcfolder "$work/staging" -ov -format ULFO -quiet "$output/$name" && break
-  [ "$attempt" = 3 ] && exit 1
-  sleep 5
-done
+"$root/Scripts/make-dmg.sh" "$app" "$output/$name"
 (cd "$output" && shasum -a 256 "$name" > "$name.sha256")
 
 echo "$version" > "$output/version"

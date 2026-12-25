@@ -2,9 +2,10 @@
 # main. Intel Macs aren't supported: the project only builds arm64, and the packaging script fails if
 # any Intel code is left.
 #
-# Three caches keep it fast. They're saved as soon as they're ready, so a run that fails later still
+# Four caches keep it fast. They're saved as soon as they're ready, so a run that fails later still
 # speeds up the next one:
-#   tools     yt-dlp, FFmpeg and QuickJS, until Scripts/fetch-media-tools.sh changes
+#   ffmpeg    FFmpeg, until Scripts/build-ffmpeg.sh changes. Building it takes several minutes
+#   tools     yt-dlp and QuickJS, with FFmpeg, until the scripts that prepare them change
 #   packages  Sparkle, until its version changes
 #   compiled  Xcode's compilation cache. It goes by what's in each file, so a new push only compiles
 #             the parts that changed
@@ -41,14 +42,32 @@ jobs:
           xcodebuild -version
           echo "build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
 
+      - name: Restore FFmpeg
+        id: ffmpeg
+        uses: actions/cache/restore@v6
+        with:
+          path: Vendor/FFmpeg
+          key: ffmpeg-${{ hashFiles('Scripts/build-ffmpeg.sh') }}
+
+      - name: Build FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: Scripts/build-ffmpeg.sh
+
+      - name: Save FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: Vendor/FFmpeg
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
       - name: Restore the media tools
         id: tools
         uses: actions/cache/restore@v6
         with:
           path: Vendor/MediaTools
-          key: tools-${{ hashFiles('Scripts/fetch-media-tools.sh', 'Scripts/thin-arm64.sh', 'Scripts/media-tools/*') }}
+          key: tools-${{ hashFiles('Scripts/fetch-media-tools.sh', 'Scripts/build-ffmpeg.sh', 'Scripts/thin-arm64.sh', 'Scripts/media-tools/*') }}
 
-      - name: Fetch the media tools
+      - name: Prepare the media tools
         if: steps.tools.outputs.cache-hit != 'true'
         run: Scripts/fetch-media-tools.sh
 

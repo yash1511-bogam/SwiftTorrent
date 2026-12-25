@@ -59,11 +59,7 @@ echo "▸ Verifying architecture…"
 "$root/Scripts/verify-arm64.sh" "$app"
 
 echo "▸ Creating disk image…"
-staging="$build/dmg"
-mkdir -p "$staging"
-cp -R "$app" "$staging/"
-ln -s /Applications "$staging/Applications"
-hdiutil create -volname "SwiftTorrent" -srcfolder "$staging" -ov -format UDZO "$dmg"
+"$root/Scripts/make-dmg.sh" "$app" "$dmg"
 codesign --sign "Developer ID Application" --timestamp "$dmg"
 
 echo "▸ Notarizing (this can take a few minutes)…"

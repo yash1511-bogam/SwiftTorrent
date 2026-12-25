@@ -1,23 +1,24 @@
 #!/bin/bash
-# Downloads the tools behind Video & Audio (yt-dlp, FFmpeg and QuickJS) into Vendor/MediaTools,
-# where the build picks them up and puts them inside the app. The build runs this by itself when
-# they're missing or their versions below have changed.
+# Prepares the tools behind Video & Audio in Vendor/MediaTools, as small as they can be, where the build
+# picks them up and puts them inside the app. The build runs this by itself when they're missing or
+# something here has changed.
+#   yt-dlp    the official build, repacked by media-tools/shrink.py
+#   FFmpeg    built from source by build-ffmpeg.sh
+#   QuickJS   the official build
 #
 # To update a tool, change its version and checksum. yt-dlp's checksums are in each release's
-# SHA2-256SUMS, and FFmpeg's are next to its downloads.
+# SHA2-256SUMS.
 set -euo pipefail
 
 YTDLP=2026.12.12
 YTDLP_SHA=29148ce37b511c90c7df1972b0c42746b20eef22dfc307224a1364ca3b5e1991
-FFMPEG=1795207104_9.1
-FFMPEG_SHA=1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1
-FFMPEG_TEAM=KU3N25YGLU
 QUICKJS=0.19.0
 QUICKJS_SHA=7d5cb645b74e3c3f69b5b3b1c0467851d8d6e597c6edff12f60492a5af09e662
 
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 out="$root/Vendor/MediaTools"
-stamp="$YTDLP $FFMPEG $QUICKJS $(cat "$root"/Scripts/media-tools/* | shasum -a 256 | cut -c1-12)"
+scripts=$(cat "$root"/Scripts/media-tools/* "$root/Scripts/fetch-media-tools.sh" "$root/Scripts/build-ffmpeg.sh" | shasum -a 256 | cut -c1-12)
+stamp="$YTDLP $QUICKJS $scripts"
 [ "$(cat "$out/versions" 2>/dev/null || true)" = "$stamp" ] && exit 0
 
 work=$(mktemp -d)
@@ -26,17 +27,15 @@ get() { # url file sha256
   curl --fail --silent --show-error --location --retry 3 --output "$work/$2" "$1"
   echo "$3  $work/$2" | shasum -a 256 --check --quiet || { echo "error: $2 doesn't match its checksum" >&2; exit 1; }
 }
-echo "Fetching yt-dlp $YTDLP, FFmpeg and QuickJS ${QUICKJS}…"
+"$root/Scripts/build-ffmpeg.sh"
+echo "Fetching yt-dlp $YTDLP and QuickJS ${QUICKJS}…"
 get "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP/yt-dlp_macos.zip" yt-dlp.zip "$YTDLP_SHA" & first=$!
-get "https://ffmpeg.martin-riedl.de/download/macos/arm64/$FFMPEG/ffmpeg.zip" ffmpeg.zip "$FFMPEG_SHA" & second=$!
 get "https://github.com/quickjs-ng/quickjs/releases/download/v$QUICKJS/qjs-darwin-arm64" quickjs "$QUICKJS_SHA"
 wait $first
-wait $second
 
 tools="$work/tools"
 mkdir -p "$tools/js"
-ditto -xk "$work/ffmpeg.zip" "$tools"
-codesign --verify --strict -R="anchor apple generic and certificate leaf[subject.OU] = \"$FFMPEG_TEAM\"" "$tools/ffmpeg"
+install -m 755 "$root/Vendor/FFmpeg/ffmpeg" "$tools/ffmpeg"
 install -m 755 "$work/quickjs" "$tools/quickjs"
 install -m 755 "$root/Scripts/media-tools/qjs" "$tools/js/qjs"
 install -m 644 "$root/Scripts/media-tools/console.js" "$tools/js/console.js"
@@ -55,6 +54,26 @@ if [ ! -L "$internal/Python" ] && cmp -s "$internal/Python" "$internal/Python.fr
   ln -s Versions/Current/Resources "$internal/Python.framework/Resources"
   ln -s "Python.framework/Versions/$python/Python" "$internal/Python"
 fi
+
+# The app includes this text already, and yt-dlp only uses SQLite to read browsers' cookies, which
+# SwiftTorrent never asks it to.
+rm -f "$internal/THIRD_PARTY_LICENSES.txt" "$internal"/python3*/lib-dynload/_sqlite3*.so
+codesign --remove-signature "$tools/yt-dlp/yt-dlp_macos"
+clang -O1 -o "$work/python" "$root/Scripts/media-tools/python.c"
+PYTHONHOME="$internal" PYTHONPATH="$internal/base_library.zip:$(echo "$internal"/python3*/lib-dynload)" PYTHONDONTWRITEBYTECODE=1 \
+  "$work/python" "$internal/Python.framework/Versions/$python/Python" -S "$root/Scripts/media-tools/shrink.py" "$tools/yt-dlp" \
+  2> "$work/errors" || { cat "$work/errors" >&2; exit 1; }
+
+# Debugging symbols are of no use here, and removing them breaks each file's signature.
+find "$tools" -type f ! -name ffmpeg -print0 | while IFS= read -r -d '' file; do
+  if file -b "$file" | grep -q Mach-O; then
+    if [ "$(basename "$file")" != yt-dlp_macos ]; then strip -x -S "$file" 2> /dev/null; fi
+    codesign --force --sign - "$file" 2> /dev/null
+  fi
+done
+# It has to start, and to describe errors rather than crash on them.
+"$tools/yt-dlp/yt-dlp_macos" --version | grep -qx "$YTDLP"
+("$tools/yt-dlp/yt-dlp_macos" --ignore-config file:///nothing 2>&1 || true) | grep -q "^ERROR: "
 
 echo "$stamp" > "$tools/versions"
 rm -rf "$out"

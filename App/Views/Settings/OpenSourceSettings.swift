@@ -7,7 +7,7 @@ struct OpenSourceSettings: View {
       name: "yt-dlp", purpose: "Finds and downloads video and audio", license: "Unlicense, GPLv3+", symbol: "arrow.down.circle",
       website: "https://github.com/yt-dlp/yt-dlp", file: "License-yt-dlp"),
     OpenSourceProject(
-      name: "FFmpeg", purpose: "Merges and converts media files", license: "GPLv3+", symbol: "film", website: "https://ffmpeg.org",
+      name: "FFmpeg", purpose: "Merges and converts media files", license: "LGPLv3+", symbol: "film", website: "https://ffmpeg.org",
       file: "License-FFmpeg"),
     OpenSourceProject(
       name: "QuickJS-ng", purpose: "Runs the scripts some sites need", license: "MIT", symbol: "curlybraces",

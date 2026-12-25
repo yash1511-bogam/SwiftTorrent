@@ -41,7 +41,8 @@ The script:
 2. Exports with the Developer ID method. The hardened runtime turns on when a team is set; without
    one, macOS would refuse to load the ad-hoc signed Sparkle framework.
 3. Runs `Scripts/verify-arm64.sh`.
-4. Builds a compressed disk image with an Applications shortcut and signs it.
+4. Builds a compressed disk image, which opens to a window for dragging SwiftTorrent into
+   Applications, and signs it. `Scripts/dmg` holds that window's design.
 5. Submits it with `notarytool submit --wait`, staples the ticket and checks it with `spctl`.
 6. Writes and signs `appcast.xml`, the update feed, once updates are set up (section 4).
 
@@ -75,9 +76,9 @@ Every later release needs its own `appcast.xml`, because the app always reads th
 
 ### yt-dlp, FFmpeg and QuickJS
 They ship inside the media service. With a Developer ID, the build signs each of their programs and
-libraries with it and the hardened runtime, which notarization requires. FFmpeg and yt-dlp's build are
-covered by the GPL, so releases must keep their licences (Settings › Open Source) and the links to
-their source code. Before a release, check for a newer yt-dlp.
+libraries with it and the hardened runtime, which notarization requires. yt-dlp's build is covered
+by the GPL and FFmpeg by the LGPL, so releases must keep their licences (Settings › Open Source) and
+the links to their source code. Before a release, check for a newer yt-dlp.
 
 ### Automatic builds
 Every push to `main` runs `.github/workflows/build.yml` on an Apple silicon Mac: it runs the tests,
