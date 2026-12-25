@@ -1,0 +1,92 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.20000,0.78000,0.82000,1.00000",
+          "display-p3:0.02000,0.30000,0.52000,1.00000"
+        ],
+        "orientation" : {
+          "start" : { "x" : 0.5, "y" : 0.0 },
+          "stop" : { "x" : 0.5, "y" : 1.0 }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.05000,0.20000,0.25000,1.00000",
+          "display-p3:0.01000,0.06000,0.11000,1.00000"
+        ],
+        "orientation" : {
+          "start" : { "x" : 0.5, "y" : 0.0 },
+          "stop" : { "x" : 0.5, "y" : 1.0 }
+        }
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "name" : "Core",
+      "layers" : [
+        {
+          "name" : "04-core",
+          "image-name" : "04-core.svg",
+          "glass" : true,
+          "fill-specializations" : [
+            { "value" : { "solid" : "display-p3:1.00000,1.00000,1.00000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "display-p3:0.55000,0.93000,0.96000,1.00000" } }
+          ]
+        }
+      ],
+      "lighting" : "individual",
+      "specular" : true,
+      "shadow" : { "kind" : "layer-color", "opacity" : 0.5 },
+      "translucency" : { "enabled" : true, "value" : 0.2 }
+    },
+    {
+      "name" : "Streams",
+      "layers" : [
+        {
+          "name" : "03-stream-3",
+          "image-name" : "03-stream-3.svg",
+          "glass" : true,
+          "opacity" : 0.6,
+          "fill-specializations" : [
+            { "value" : { "solid" : "display-p3:1.00000,1.00000,1.00000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "display-p3:0.40000,0.85000,0.92000,1.00000" } }
+          ]
+        },
+        {
+          "name" : "02-stream-2",
+          "image-name" : "02-stream-2.svg",
+          "glass" : true,
+          "opacity" : 0.78,
+          "fill-specializations" : [
+            { "value" : { "solid" : "display-p3:1.00000,1.00000,1.00000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "display-p3:0.40000,0.85000,0.92000,1.00000" } }
+          ]
+        },
+        {
+          "name" : "01-stream-1",
+          "image-name" : "01-stream-1.svg",
+          "glass" : true,
+          "opacity" : 0.95,
+          "fill-specializations" : [
+            { "value" : { "solid" : "display-p3:1.00000,1.00000,1.00000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "display-p3:0.40000,0.85000,0.92000,1.00000" } }
+          ]
+        }
+      ],
+      "lighting" : "individual",
+      "specular" : true,
+      "blur-material" : 0.4,
+      "shadow" : { "kind" : "neutral", "opacity" : 0.45 },
+      "translucency" : { "enabled" : true, "value" : 0.35 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}

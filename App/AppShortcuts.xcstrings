@@ -1,0 +1,510 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add a magnet link to ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Add a magnet link to ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Magnet-Link zu ${applicationName} hinzufügen"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Añade un enlace magnet a ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ajouter un lien magnet à ${applicationName}"
+            ]
+          }
+        },
+        "hi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} में मैग्नेट लिंक जोड़ो"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiungi un link magnet a ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}にマグネットリンクを追加"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에 마그넷 링크 추가해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Adicionar um link magnet ao ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Добавь magnet-ссылку в ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "添加磁力链接到 ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Pause all transfers in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pause all transfers in ${applicationName}",
+              "Pause ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Alle Übertragungen in ${applicationName} anhalten",
+              "${applicationName} anhalten"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pausa todas las transferencias en ${applicationName}",
+              "Pausa ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Suspendre tous les transferts dans ${applicationName}",
+              "Mettre ${applicationName} en pause"
+            ]
+          }
+        },
+        "hi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} में सभी ट्रांसफ़र पॉज़ करो",
+              "${applicationName} पॉज़ करो"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Metti in pausa tutti i trasferimenti in ${applicationName}",
+              "Metti in pausa ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}の転送をすべて一時停止",
+              "${applicationName}を一時停止"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}의 모든 전송 일시 정지해 줘",
+              "${applicationName} 일시 정지해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pausar todas as transferências no ${applicationName}",
+              "Pausar o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Приостанови все передачи в ${applicationName}",
+              "Поставь ${applicationName} на паузу"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "暂停 ${applicationName} 中的所有任务",
+              "暂停 ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Resume all transfers in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Resume all transfers in ${applicationName}",
+              "Resume ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Alle Übertragungen in ${applicationName} fortsetzen",
+              "${applicationName} fortsetzen"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reanuda todas las transferencias en ${applicationName}",
+              "Reanuda ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Reprendre tous les transferts dans ${applicationName}",
+              "Reprendre ${applicationName}"
+            ]
+          }
+        },
+        "hi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} में सभी ट्रांसफ़र फिर शुरू करो",
+              "${applicationName} फिर शुरू करो"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Riprendi tutti i trasferimenti in ${applicationName}",
+              "Riprendi ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}の転送をすべて再開",
+              "${applicationName}を再開"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}의 모든 전송 재개해 줘",
+              "${applicationName} 재개해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Retomar todas as transferências no ${applicationName}",
+              "Retomar o ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Возобнови все передачи в ${applicationName}",
+              "Продолжи загрузку в ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "继续 ${applicationName} 中的所有任务",
+              "让 ${applicationName} 继续"
+            ]
+          }
+        }
+      }
+    },
+    "Toggle alternative speed limits in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Toggle alternative speed limits in ${applicationName}",
+              "Slow down ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Alternative Geschwindigkeitslimits in ${applicationName} umschalten",
+              "${applicationName} drosseln"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Alterna los límites de velocidad alternativos en ${applicationName}",
+              "Reduce la velocidad de ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Activer ou désactiver les limites de vitesse alternatives dans ${applicationName}",
+              "Ralentir ${applicationName}"
+            ]
+          }
+        },
+        "hi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} में वैकल्पिक गति सीमा टॉगल करो",
+              "${applicationName} को धीमा करो"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Attiva o disattiva i limiti di velocità alternativi in ${applicationName}",
+              "Rallenta ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}の代替速度制限を切り替えて",
+              "${applicationName}の速度を下げて"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}의 대체 속도 제한 전환해 줘",
+              "${applicationName} 속도 줄여 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Alternar limites de velocidade no ${applicationName}",
+              "Deixar o ${applicationName} mais lento"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Переключи лимиты скорости в ${applicationName}",
+              "Притормози ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "切换 ${applicationName} 的备用速度限制",
+              "让 ${applicationName} 减速"
+            ]
+          }
+        }
+      }
+    },
+    "What’s downloading in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What’s downloading in ${applicationName}",
+              "Get ${applicationName} status"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Was wird in ${applicationName} geladen",
+              "Status von ${applicationName} abrufen"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Qué se está descargando en ${applicationName}",
+              "Obtener el estado de ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Qu’est-ce qui se télécharge dans ${applicationName}",
+              "Obtenir l’état de ${applicationName}"
+            ]
+          }
+        },
+        "hi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} में क्या डाउनलोड हो रहा है",
+              "${applicationName} की स्थिति बताओ"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cosa sta scaricando ${applicationName}",
+              "Stato di ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で何をダウンロードしているか教えて",
+              "${applicationName}の状況を教えて"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 뭐 다운로드 중이야",
+              "${applicationName} 상태 알려줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "O que está baixando no ${applicationName}",
+              "Ver status do ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Что загружается в ${applicationName}",
+              "Покажи статус ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} 正在下载什么",
+              "获取 ${applicationName} 状态"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}
