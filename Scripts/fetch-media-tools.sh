@@ -26,7 +26,7 @@ get() { # url file sha256
   curl --fail --silent --show-error --location --retry 3 --output "$work/$2" "$1"
   echo "$3  $work/$2" | shasum -a 256 --check --quiet || { echo "error: $2 doesn't match its checksum" >&2; exit 1; }
 }
-echo "Fetching yt-dlp $YTDLP, FFmpeg and QuickJS $QUICKJS…"
+echo "Fetching yt-dlp $YTDLP, FFmpeg and QuickJS ${QUICKJS}…"
 get "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP/yt-dlp_macos.zip" yt-dlp.zip "$YTDLP_SHA" & first=$!
 get "https://ffmpeg.martin-riedl.de/download/macos/arm64/$FFMPEG/ffmpeg.zip" ffmpeg.zip "$FFMPEG_SHA" & second=$!
 get "https://github.com/quickjs-ng/quickjs/releases/download/v$QUICKJS/qjs-darwin-arm64" quickjs "$QUICKJS_SHA"

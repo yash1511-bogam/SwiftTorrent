@@ -50,7 +50,7 @@ version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.pli
 [ "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$number" ]
 name="SwiftTorrent-$version-$number-arm64.dmg"
 
-echo "▸ Creating $name…"
+echo "▸ Creating ${name}…"
 ln -s /Applications "$work/staging/Applications"
 # Creating images sometimes fails while the system is still scanning new files.
 for attempt in 1 2 3; do
