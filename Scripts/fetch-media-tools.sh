@@ -42,8 +42,9 @@ install -m 755 "$root/Scripts/media-tools/qjs" "$tools/js/qjs"
 install -m 644 "$root/Scripts/media-tools/console.js" "$tools/js/console.js"
 
 # Keep only Apple silicon code, and one copy of Python: the archive repeats it where links belong.
-ditto -xk "$work/yt-dlp.zip" "$work/universal"
-ditto --arch arm64 "$work/universal" "$tools/yt-dlp"
+# This uses lipo because "ditto --arch" keeps the Intel code on some versions of macOS.
+ditto -xk "$work/yt-dlp.zip" "$tools/yt-dlp"
+"$root/Scripts/thin-arm64.sh" "$tools/yt-dlp" > /dev/null
 echo "$YTDLP" > "$tools/yt-dlp/version"
 internal="$tools/yt-dlp/_internal"
 python=$(cd "$internal/Python.framework/Versions" && ls -d 3.*)

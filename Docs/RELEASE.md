@@ -86,6 +86,9 @@ run's number. These builds are for Apple silicon only and aren't notarized, so m
 allow them in System Settings › Privacy & Security. They aren't marked as the latest release, so they
 never become an update for people who have the app.
 
+Compiled code, packages and the media tools are cached between runs, so a push only compiles what
+changed. To start over, delete the caches under Actions › Caches.
+
 To try it on your Mac: `Scripts/package-ci.sh 1`.
 
 ## 5. Mac App Store

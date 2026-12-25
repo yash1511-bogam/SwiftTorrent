@@ -1,6 +1,13 @@
 # Tests SwiftTorrent, builds it for Apple silicon and publishes it under Releases, for every push to
 # main. Intel Macs aren't supported: the project only builds arm64, and the packaging script fails if
 # any Intel code is left.
+#
+# Three caches keep it fast. They're saved as soon as they're ready, so a run that fails later still
+# speeds up the next one:
+#   tools     yt-dlp, FFmpeg and QuickJS, until Scripts/fetch-media-tools.sh changes
+#   packages  Sparkle, until its version changes
+#   compiled  Xcode's compilation cache. It goes by what's in each file, so a new push only compiles
+#             the parts that changed
 name: Build
 
 on:
@@ -26,23 +33,77 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Choose the newest Xcode
+        id: xcode
         run: |
           test "$(uname -m)" = arm64
           xcode=$(ls -d /Applications/Xcode_27.*.app | grep -E '/Xcode_27\.[0-9]+\.app$' | sort -V | tail -1)
           sudo xcode-select --switch "$xcode"
           xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
 
-      - name: Restore yt-dlp, FFmpeg and QuickJS
-        uses: actions/cache@v6
+      - name: Restore the media tools
+        id: tools
+        uses: actions/cache/restore@v6
         with:
           path: Vendor/MediaTools
-          key: media-tools-${{ hashFiles('Scripts/fetch-media-tools.sh', 'Scripts/media-tools/*') }}
+          key: tools-${{ hashFiles('Scripts/fetch-media-tools.sh', 'Scripts/thin-arm64.sh', 'Scripts/media-tools/*') }}
+
+      - name: Fetch the media tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: Scripts/fetch-media-tools.sh
+
+      - name: Save the media tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: Vendor/MediaTools
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+
+      - name: Restore packages
+        id: packages
+        uses: actions/cache/restore@v6
+        with:
+          path: build/packages
+          key: packages-${{ steps.xcode.outputs.build }}-${{ hashFiles('SwiftTorrent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # Every run saves its own copy, and the next one starts from the newest.
+      - name: Restore compiled code
+        id: compiled
+        uses: actions/cache/restore@v6
+        with:
+          path: build/cache
+          key: compiled-${{ steps.xcode.outputs.build }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: compiled-${{ steps.xcode.outputs.build }}-
 
       - name: Test
-        run: swift test --package-path Packages/TorrentKit
+        working-directory: Packages/TorrentKit
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme TorrentKit-Package -destination platform=macOS,arch=arm64 \
+            -derivedDataPath ../../build/tests \
+            LM_SKIP_METADATA_EXTRACTION=YES \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$GITHUB_WORKSPACE/build/cache" \
+            COMPILATION_CACHE_LIMIT_SIZE=1G \
+            2>&1 | tee "$RUNNER_TEMP/tests.log" | grep -E 'error:|warning:|✘|✔ (Suite|Test run)|\*\* TEST' \
+            || { tail -100 "$RUNNER_TEMP/tests.log"; exit 1; }
 
       - name: Build and package
         run: Scripts/package-ci.sh "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
+
+      - name: Save packages
+        if: always() && steps.packages.outputs.cache-hit != 'true' && hashFiles('build/packages/workspace-state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: build/packages
+          key: ${{ steps.packages.outputs.cache-primary-key }}
+
+      - name: Save compiled code
+        if: always() && steps.compiled.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: build/cache
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
 
       - name: Publish the release
         env:

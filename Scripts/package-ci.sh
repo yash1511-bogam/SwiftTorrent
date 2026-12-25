@@ -16,17 +16,22 @@ products="$work/derived/Build/Products/Release"
 rm -rf "$work/staging" "$output"
 mkdir -p "$output"
 
+# Compiled code is cached by content in build/cache, so a fresh checkout only compiles what changed.
+# The grep drops notes Xcode prints about having no particular Mac to run on, which building doesn't need.
 echo "▸ Building (Release, arm64 only)…"
 xcodebuild build \
   -project "$root/SwiftTorrent.xcodeproj" \
   -scheme SwiftTorrent \
   -configuration Release \
-  -destination "generic/platform=macOS" \
+  -destination "platform=macOS,arch=arm64" \
   -derivedDataPath "$work/derived" \
   -clonedSourcePackagesDirPath "$root/build/packages" \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
   CURRENT_PROJECT_VERSION="$number" \
-  -quiet
+  COMPILATION_CACHE_ENABLE_CACHING=YES \
+  COMPILATION_CACHE_CAS_PATH="$root/build/cache" \
+  COMPILATION_CACHE_LIMIT_SIZE=1G \
+  -quiet 2> >(grep -v '\[MT\] IDE' >&2)
 
 echo "▸ Removing Intel code…"
 mkdir -p "$work/staging"
@@ -36,6 +41,8 @@ ditto "$products/SwiftTorrent.app" "$app"
 
 echo "▸ Signing what changed, from the inside out…"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
+service="$app/Contents/XPCServices/SwiftTorrent Media Service.xpc"
+codesign --force --sign - --preserve-metadata=entitlements,flags "$service"
 for item in "$sparkle"/Versions/B/XPCServices/*.xpc "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle" "$app"; do
   codesign --force --sign - --preserve-metadata=entitlements "$item"
 done
@@ -43,7 +50,7 @@ done
 echo "▸ Checking…"
 codesign --verify --deep --strict "$app"
 "$root/Scripts/verify-arm64.sh" "$app" | tail -5
-tools="$app/Contents/XPCServices/SwiftTorrent Media Service.xpc/Contents/Resources/Tools"
+tools="$service/Contents/Resources/Tools"
 echo "  yt-dlp $("$tools/yt-dlp/yt-dlp_macos" --version), $("$tools/ffmpeg" -version | head -1 | cut -d' ' -f1-3)"
 
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")

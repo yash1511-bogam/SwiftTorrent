@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Removes Intel code from everything inside an app. Sparkle ships as a universal framework, while
-# SwiftTorrent is Apple Silicon only.
+# Removes Intel code from everything inside an app or folder. Sparkle and yt-dlp ship as universal
+# binaries, while SwiftTorrent is Apple Silicon only.
 #
 # This changes signed files, so sign the app again afterwards. package-release.sh runs it on the
 # archive, before the export step signs everything.
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 app="${1:?Usage: $0 path/to/SwiftTorrent.app}"
-[[ -d "$app" ]] || { echo "error: $app is not an app bundle" >&2; exit 2; }
+[[ -d "$app" ]] || { echo "error: $app is not an app or folder" >&2; exit 2; }
 
 while IFS= read -r -d '' file; do
   if ! file -b "$file" | grep -q "Mach-O universal"; then continue; fi
