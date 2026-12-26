@@ -92,7 +92,7 @@ struct SettingsView: View {
       // Pushes the pane's title past the sidebar panel, as in the main window.
       ToolbarItem(placement: .navigation) {
         Color.clear
-          .frame(width: Self.sidebarWidth - 71, height: 1)
+          .frame(width: Self.sidebarWidth + PanelMetrics.margin - 81, height: 1)
           .accessibilityHidden(true)
       }
       .sharedBackgroundVisibility(.hidden)

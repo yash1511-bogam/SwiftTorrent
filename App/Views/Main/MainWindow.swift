@@ -8,25 +8,28 @@ extension UTType {
 
 /// Shared spacing and shape values for floating panels.
 enum PanelMetrics {
-  static let margin: CGFloat = 10
+  /// Between a panel and the window's edges. The positions below follow it.
+  static let margin: CGFloat = 6
+  /// Between the bar that floats over the list and the window's edges.
+  static let barMargin: CGFloat = 10
   static let cornerRadius: CGFloat = 22
   /// Panels follow the window's corners, inset by `margin`, so the gap between them stays even.
   static var panelShape: ConcentricRectangle { ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true) }
   static let sidebarWidth: CGFloat = 236
   static let inspectorWidth: CGFloat = 344
   /// Height of the toolbar row that panels extend beneath (traffic lights, panel toggles).
-  static let toolbarZone: CGFloat = 42
+  static let toolbarZone: CGFloat = 52 - margin
   /// Where sidebar lists start: right below the window controls. They add their own space above
   /// the first header, so starting at `toolbarZone` would leave a gap.
-  static let sidebarToolbarZone: CGFloat = 26
+  static let sidebarToolbarZone: CGFloat = 36 - margin
   /// While the sidebar is open its toolbar button is this wide: it sits at the panel's right edge
   /// and pushes the window title past the panel, in line with the list.
-  static let sidebarButtonWidth: CGFloat = 168
+  static let sidebarButtonWidth: CGFloat = 158 + margin
   /// From the button's right edge to the end of that space.
   static let sidebarButtonTrailing: CGFloat = 26
   /// The inspector's title and close button fill the toolbar directly above the panel, plus a
   /// gap that keeps the neighbouring controls clear of it.
-  static let inspectorHeaderWidth: CGFloat = inspectorWidth + 12
+  static let inspectorHeaderWidth: CGFloat = inspectorWidth + margin + 2
   static let searchFieldWidth: CGFloat = 150
   /// The narrowest transfer list that still leaves room for the title and toolbar controls above
   /// it. Any less and the inspector's header would move to the toolbar's overflow menu.
@@ -127,7 +130,15 @@ struct MainWindow: View {
       }
       .sharedBackgroundVisibility(.hidden)
 
-      ToolbarItem(placement: .primaryAction) {
+      // Two buttons rather than a menu with a primary action: that becomes a small segmented control,
+      // whose highlight covers most of its background.
+      ToolbarItemGroup(placement: .primaryAction) {
+        Button {
+          if store.sidebarSelection == .media { store.downloadMedia() } else { isImporting = true }
+        } label: {
+          Label("Add Transfer", systemImage: "plus")
+        }
+        .help(store.sidebarSelection == .media ? "Download video or audio from a link" : "Add a torrent file or magnet link")
         Menu {
           Button("Open Torrent File…", systemImage: "document.badge.plus") { isImporting = true }
           Button("Add Magnet Link…", systemImage: "link.badge.plus") { store.isAddingMagnet = true }
@@ -135,11 +146,11 @@ struct MainWindow: View {
           Divider()
           Button("Create Torrent…", systemImage: "square.and.arrow.up") { store.isCreatingTorrent = true }
         } label: {
-          Label("Add Transfer", systemImage: "plus")
-        } primaryAction: {
-          if store.sidebarSelection == .media { store.downloadMedia() } else { isImporting = true }
+          Label("More Ways to Add", systemImage: "chevron.down")
+            .imageScale(.small)
         }
-        .help(store.sidebarSelection == .media ? "Download video or audio from a link" : "Add a torrent file or magnet link")
+        .menuIndicator(.hidden)
+        .help("More ways to add transfers")
       }
 
       ToolbarItemGroup(placement: .primaryAction) {
@@ -153,8 +164,12 @@ struct MainWindow: View {
         Button {
           settings.alternativeSpeedsEnabled.toggle()
         } label: {
-          Label("Alternative Speed Limits", systemImage: settings.alternativeSpeedsEnabled ? "tortoise.fill" : "tortoise")
-            .foregroundStyle(settings.alternativeSpeedsEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+          // Only coloured while it's on. Any colour of its own would stop it dimming with the other buttons.
+          if settings.alternativeSpeedsEnabled {
+            Label("Alternative Speed Limits", systemImage: "tortoise.fill").foregroundStyle(.tint)
+          } else {
+            Label("Alternative Speed Limits", systemImage: "tortoise")
+          }
         }
         .accessibilityValue(settings.alternativeSpeedsEnabled ? "On" : "Off")
         .accessibilityAddTraits(settings.alternativeSpeedsEnabled ? .isSelected : [])
@@ -398,8 +413,8 @@ struct TransfersView: View {
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.torrents.isEmpty {
         FloatingBottomBar()
-          .padding(.bottom, PanelMetrics.margin)
-          .padding(.horizontal, PanelMetrics.margin)
+          .padding(.bottom, PanelMetrics.barMargin)
+          .padding(.horizontal, PanelMetrics.barMargin)
       }
     }
   }

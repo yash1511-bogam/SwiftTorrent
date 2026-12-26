@@ -112,8 +112,8 @@ struct InspectorToolbarHeader: View {
     // The title lines up with the panel's content, and the button sits the same distance from
     // the panel's top and trailing edges.
     .padding(.leading, 24)
-    .padding(.trailing, 13)
-    .offset(y: 3)
+    .padding(.trailing, PanelMetrics.margin + 3)
+    .offset(y: PanelMetrics.margin - 7)
   }
 }
 
