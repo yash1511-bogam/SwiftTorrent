@@ -45,7 +45,8 @@ final class UpdateController: NSObject {
   @ObservationIgnored private var scheduled: Task<Void, Never>?
   private static let logger = Logger(subsystem: "Swirl", category: "Updates")
   private static let lastCheckKey = "lastReleaseCheck"
-  private static let interval: TimeInterval = 24 * 60 * 60
+  /// The same as `SUScheduledCheckInterval` in Info.plist.
+  private static let interval: TimeInterval = 60 * 60
   @ObservationIgnored private var installAndRelaunch: (() -> Void)?
   private var updater: SPUUpdater { sparkle.updater }
 
@@ -67,7 +68,8 @@ final class UpdateController: NSObject {
     return !url.path().contains("//")
   }
 
-  /// Starts scheduled checks. Sparkle shows an error if it starts without a feed, so it waits for one.
+  /// Checks now and every hour after that, so a new version shows in the sidebar without anyone asking.
+  /// Sparkle shows an error if it starts without a feed, so it waits for one.
   func start() {
     guard installsUpdates else {
       lastCheck = UserDefaults.standard.object(forKey: Self.lastCheckKey) as? Date
@@ -76,6 +78,7 @@ final class UpdateController: NSObject {
     }
     lastCheck = updater.lastUpdateCheckDate
     sparkle.startUpdater()
+    if checksAutomatically { updater.checkForUpdatesInBackground() }
   }
 
   /// Checks now and always answers: with the update, that there is none, or why it couldn't check.
@@ -97,18 +100,14 @@ final class UpdateController: NSObject {
     return (info["CFBundleShortVersionString"] as? String ?? "0", Int(info["CFBundleVersion"] as? String ?? "") ?? 0)
   }
 
-  /// Looks once a day while the app is open. Only an answer someone asked for shows an alert.
+  /// Looks every hour while the app is open. Only an answer someone asked for shows an alert.
   private func scheduleChecks() {
     scheduled?.cancel()
     guard checksAutomatically, !repository.isEmpty else { return }
     scheduled = Task { [weak self] in
       while !Task.isCancelled {
-        let wait = max((self?.lastCheck?.timeIntervalSinceNow ?? -Self.interval) + Self.interval, 10)
-        try? await Task.sleep(for: .seconds(wait))
-        guard !Task.isCancelled, let self else { return }
-        await self.checkReleases(isAsked: false)
-        // Without a connection, look again in an hour rather than right away.
-        if (self.lastCheck?.timeIntervalSinceNow ?? -Self.interval) <= -Self.interval { try? await Task.sleep(for: .seconds(3600)) }
+        await self?.checkReleases(isAsked: false)
+        try? await Task.sleep(for: .seconds(Self.interval))
       }
     }
   }
@@ -275,11 +274,10 @@ private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrenc
     owner?.finishedCheck()
   }
 
-  // Updates found in the background appear in the sidebar instead of interrupting with an alert,
-  // unless Swirl has only just opened.
+  // Updates found in the background always appear in the sidebar instead of interrupting with an alert.
   var supportsGentleScheduledUpdateReminders: Bool { true }
 
   func standardUserDriverShouldHandleShowingScheduledUpdate(
     _ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool
-  ) -> Bool { immediateFocus }
+  ) -> Bool { false }
 }

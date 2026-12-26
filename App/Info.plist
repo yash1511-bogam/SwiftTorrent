@@ -4,8 +4,11 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<!-- Updates replace the app but keep its file name, so copies installed before the new name are still
+	     SwiftTorrent.app. macOS shows the translated name (Swirl, in InfoPlist.xcstrings) instead of the
+	     file's only when this name matches the file's. A file called Swirl.app shows as Swirl either way. -->
 	<key>CFBundleDisplayName</key>
-	<string>Swirl</string>
+	<string>SwiftTorrent</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,6 +27,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSArchitecturePriority</key>
@@ -43,6 +48,8 @@
 	<string>Swirl discovers and exchanges data with peers on your local network to speed up transfers.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>SUBundleName</key>
+	<string>Swirl</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>
@@ -51,6 +58,8 @@
 	<string>https://github.com/$(UPDATE_GITHUB_REPOSITORY)/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>$(UPDATE_PUBLIC_KEY)</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>3600</integer>
 	<key>NSSupportsAutomaticTermination</key>
 	<false/>
 	<key>NSSupportsSuddenTermination</key>
