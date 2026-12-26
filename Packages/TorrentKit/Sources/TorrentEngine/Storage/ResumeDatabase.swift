@@ -105,16 +105,24 @@ actor ResumeDatabase {
     return result.sorted { $0.resume.queuePosition < $1.resume.queuePosition }
   }
 
+  /// Puts a new transfer in the library.
+  func add(id: TorrentID, metainfo: Data?, rawInfo: Data?, resume: ResumeState) {
+    write("INSERT OR REPLACE INTO torrents (id, metainfo, raw_info, resume, updated) VALUES (?1, ?2, ?3, ?4, ?5)", id, metainfo, rawInfo, resume)
+  }
+
+  /// Records how far a transfer in the library has come. Transfers save themselves in the background, so this
+  /// can arrive after one was removed, and must not bring it back.
   func save(id: TorrentID, metainfo: Data?, rawInfo: Data?, resume: ResumeState) {
+    write(
+      """
+      UPDATE torrents SET metainfo = COALESCE(?2, metainfo), raw_info = COALESCE(?3, raw_info), resume = ?4, updated = ?5
+      WHERE id = ?1
+      """, id, metainfo, rawInfo, resume)
+  }
+
+  private func write(_ sql: String, _ id: TorrentID, _ metainfo: Data?, _ rawInfo: Data?, _ resume: ResumeState) {
     guard let db, let resumeData = try? encoder.encode(resume) else { return }
     var statement: OpaquePointer?
-    let sql = """
-      INSERT INTO torrents (id, metainfo, raw_info, resume, updated) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        metainfo = COALESCE(excluded.metainfo, torrents.metainfo),
-        raw_info = COALESCE(excluded.raw_info, torrents.raw_info),
-        resume = excluded.resume, updated = excluded.updated
-      """
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
     defer { sqlite3_finalize(statement) }
     sqlite3_bind_text(statement, 1, id.rawValue, -1, Self.transient)

@@ -1313,10 +1313,8 @@ actor TorrentController {
     environment.stateChanged()
   }
 
-  func removeData() async {
-    stop(announce: true)
-    await storage?.deleteData()
-  }
+  /// Deletes the files, once it has stopped.
+  func deleteData() async { await storage?.deleteData() }
 
   // MARK: Streaming
 

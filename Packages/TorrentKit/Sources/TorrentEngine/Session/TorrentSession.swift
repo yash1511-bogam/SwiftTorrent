@@ -54,6 +54,8 @@ public actor TorrentSession {
   private var wakeContinuation: CheckedContinuation<Void, Never>?
   private var needsQueueUpdate = true
   private var lastPublished: SessionUpdate?
+  /// How many calls to `remove` are under way.
+  private var removals = 0
   private var statistics = SessionStatistics()
   private var allTimeBase: (down: Int64, up: Int64) = (0, 0)
   private var lastLPD = ContinuousClock.now - .seconds(600)
@@ -139,6 +141,8 @@ public actor TorrentSession {
     loopTask = nil
     pathMonitor?.cancel()
     wake()
+    // A removal that's under way still has files to delete.
+    for _ in 0..<500 where removals > 0 { try? await Task.sleep(for: .milliseconds(10)) }
     let announcements = await withTaskGroup(of: Task<Void, Never>?.self) { group in
       for id in order {
         guard let controller = controllers[id] else { continue }
@@ -198,7 +202,7 @@ public actor TorrentSession {
       infoHashes: metainfo.info.infoHashes, metainfo: metainfo, rawInfo: nil, resume: resume, magnet: nil,
       environment: environment())
     register(controller, id: id, wire: metainfo.info.infoHashes)
-    await database.save(id: id, metainfo: data, rawInfo: nil, resume: resume)
+    await database.add(id: id, metainfo: data, rawInfo: nil, resume: resume)
     // Existing data (re-adding a finished download) is found by a quick check.
     if !options.skipHashCheck, options.destination == nil, await Self.contentExists(info: metainfo.info, saveDirectory: URL(filePath: resume.savePath)) {
       await controller.recheck()
@@ -227,7 +231,7 @@ public actor TorrentSession {
     let controller = TorrentController(
       infoHashes: link.infoHashes, metainfo: nil, rawInfo: nil, resume: resume, magnet: link, environment: environment())
     register(controller, id: id, wire: link.infoHashes)
-    await database.save(id: id, metainfo: nil, rawInfo: nil, resume: resume)
+    await database.add(id: id, metainfo: nil, rawInfo: nil, resume: resume)
     eventContinuation.yield(.added(id))
     requestQueueUpdate()
     return id
@@ -271,15 +275,16 @@ public actor TorrentSession {
   }
 
   public func remove(_ ids: [TorrentID], deleteData: Bool) async {
+    removals += 1
+    defer { removals -= 1 }
     for id in ids {
       guard let controller = controllers.removeValue(forKey: id) else { continue }
       order.removeAll { $0 == id }
-      if deleteData {
-        await controller.removeData()
-      } else {
-        await controller.stop(announce: true)
-      }
+      // Before anything that takes longer, so that it's gone even if the app quits now.
       await database.delete(id: id)
+      let stopping = await controller.stop(announce: true)
+      await stopping?.save.value
+      if deleteData { await controller.deleteData() }
       let hashes = controller.infoHashes
       mseTable.withLock { table in
         for hash in [hashes.v1, hashes.v2Truncated].compactMap({ $0 }) {
