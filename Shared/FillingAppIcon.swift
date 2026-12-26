@@ -20,7 +20,7 @@ struct FillingAppIcon: View {
   }
 
   private var tile: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.235, style: .continuous) }
-  private var glyph: InsetGlyph { InsetGlyph(inset: size * 0.13) }
+  private var glyph: InsetGlyph { InsetGlyph(inset: size * 0.19) }
 
   /// The fill's height in whole half-points, which keeps its edge sharp. A transfer that has begun
   /// always shows a little, and one that isn't finished never looks full.
@@ -31,10 +31,10 @@ struct FillingAppIcon: View {
     return min(max((size * progress * 2).rounded() / 2, step), size - step)
   }
 
-  private static let fullTop = Color(.displayP3, red: 0.27, green: 0.86, blue: 0.90)
-  private static let fullBottom = Color(.displayP3, red: 0.04, green: 0.50, blue: 0.80)
-  private static let emptyTop = Color(.displayP3, red: 0.25, green: 0.32, blue: 0.36)
-  private static let emptyBottom = Color(.displayP3, red: 0.18, green: 0.24, blue: 0.28)
+  private static let fullTop = Color(.displayP3, red: 0.10, green: 0.60, blue: 1.00)
+  private static let fullBottom = Color(.displayP3, red: 0.42, green: 0.16, blue: 0.95)
+  private static let emptyTop = Color(.displayP3, red: 0.30, green: 0.30, blue: 0.36)
+  private static let emptyBottom = Color(.displayP3, red: 0.20, green: 0.20, blue: 0.26)
 }
 
 /// The part of a shape below the fill level. Intersecting paths instead of masking a view also
@@ -53,5 +53,5 @@ private struct Filled<Base: Shape>: Shape {
 
 private struct InsetGlyph: Shape {
   let inset: CGFloat
-  func path(in rect: CGRect) -> Path { VortexGlyph().path(in: rect.insetBy(dx: inset, dy: inset)) }
+  func path(in rect: CGRect) -> Path { ArrowGlyph().path(in: rect.insetBy(dx: inset, dy: inset)) }
 }

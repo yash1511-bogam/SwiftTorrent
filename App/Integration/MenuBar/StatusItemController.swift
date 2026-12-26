@@ -29,12 +29,12 @@ final class StatusItemController: NSObject {
     popover.contentViewController = host
   }
 
-  /// The vortex mark as a template image, so the menu bar tints it for light, dark and
-  /// tinted menu bars, matching the app icon.
+  /// The arrow from the app icon as a template image, so the menu bar tints it for light, dark and
+  /// tinted menu bars.
   static let menuBarImage: NSImage = {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }
-      context.addPath(VortexGeometry.path(in: rect.insetBy(dx: 1, dy: 1)))
+      context.addPath(ArrowGeometry.path(in: rect.insetBy(dx: 1.5, dy: 1.5)))
       context.setFillColor(NSColor.black.cgColor)
       context.fillPath()
       return true

@@ -145,7 +145,7 @@ last one finishes, so it uses no memory otherwise.
 | Feature | Implementation |
 | --- | --- |
 | Dock | `NSDockTile` content view only while transferring: the system-rendered icon for the current icon style, dimmed and filling with its own colours from bottom to top. `ActiveTransfers` combines every download by size, or every upload toward its seeding goal (or a ratio of 1) when nothing is downloading. Idle → native icon. |
-| Menu bar | `NSStatusItem` showing only the vortex template glyph: click for a SwiftUI popover, right-click for a command menu. Optional. |
+| Menu bar | `NSStatusItem` showing only the arrow from the app icon: click for a SwiftUI popover, right-click for a command menu. Optional. |
 | Notifications | `UNUserNotificationCenter` with a Show in Finder action; provisional first, optional sound. |
 | Widgets | WidgetKit small/medium/large with interactive pause/resume and an alternative-speeds toggle. |
 | Control Center | `ControlWidgetToggle` (alternative speeds) and `ControlWidgetButton` (pause all), macOS 26+. |

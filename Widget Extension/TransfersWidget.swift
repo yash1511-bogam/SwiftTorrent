@@ -54,7 +54,7 @@ struct TransfersWidgetView: View {
       }
     } else {
       VStack(spacing: 8) {
-        VortexGlyph()
+        ArrowGlyph()
           .fill(.tint)
           .frame(width: 30, height: 30)
           .widgetAccentable()
@@ -99,7 +99,7 @@ private struct WidgetHeader: View {
 
   var body: some View {
     HStack(spacing: 5) {
-      VortexGlyph()
+      ArrowGlyph()
         .fill(.tint)
         .frame(width: 13, height: 13)
         .widgetAccentable()

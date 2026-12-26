@@ -413,7 +413,7 @@ struct EmptyLibraryView: View {
       Label {
         Text("No Transfers")
       } icon: {
-        VortexGlyph()
+        ArrowGlyph()
           .frame(width: 44, height: 44)
           .foregroundStyle(.tertiary)
       }
