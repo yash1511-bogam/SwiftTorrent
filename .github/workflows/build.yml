@@ -6,7 +6,8 @@
 # speeds up the next one:
 #   ffmpeg    FFmpeg, until Scripts/build-ffmpeg.sh changes. Building it takes several minutes
 #   tools     yt-dlp and QuickJS, with FFmpeg, until the scripts that prepare them change
-#   packages  Sparkle, until its version changes
+#   packages  Sparkle, until its version changes. It remembers the folder it's in, which is named after
+#             the repository, so a renamed repository starts a new one
 #   compiled  Xcode's compilation cache. It goes by what's in each file, so a new push only compiles
 #             the parts that changed
 name: Build
@@ -83,7 +84,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/packages
-          key: packages-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swirl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: packages-${{ github.event.repository.name }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swirl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       # Every run saves its own copy, and the next one starts from the newest.
       - name: Restore compiled code
