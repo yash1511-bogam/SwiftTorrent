@@ -5,6 +5,10 @@
 # The app is signed ad hoc, which Apple silicon needs, but not notarized. For a notarized release,
 # use package-release.sh.
 #
+# With the project's private update key in SPARKLE_PRIVATE_KEY, it also writes appcast.xml, the signed feed
+# that lets installed copies update themselves (see Scripts/setup-update-key.sh). RELEASE_NOTES is what the
+# update window shows.
+#
 # Usage: Scripts/package-ci.sh <build-number> [output-folder]
 set -euo pipefail
 
@@ -60,6 +64,28 @@ name="SwiftTorrent-$version-$number-arm64.dmg"
 echo "▸ Creating ${name}…"
 "$root/Scripts/make-dmg.sh" "$app" "$output/$name"
 (cd "$output" && shasum -a 256 "$name" > "$name.sha256")
+
+key=$(plutil -extract SUPublicEDKey raw "$app/Contents/Info.plist" 2>/dev/null || true)
+if [ -n "$key" ] && [ -n "${SPARKLE_PRIVATE_KEY:-}" ]; then
+  echo "▸ Signing the update feed…"
+  feed=$(plutil -extract SUFeedURL raw "$app/Contents/Info.plist")
+  updates="$work/updates"
+  rm -rf "$updates"
+  mkdir -p "$updates"
+  cp "$output/$name" "$updates/"
+  if [ -n "${RELEASE_NOTES:-}" ]; then printf '%s\n' "$RELEASE_NOTES" > "$updates/${name%.dmg}.md"; fi
+  printf '%s' "$SPARKLE_PRIVATE_KEY" | "$root/build/packages/artifacts/sparkle/Sparkle/bin/generate_appcast" \
+    --ed-key-file - --embed-release-notes --maximum-deltas 0 \
+    --download-url-prefix "${feed%latest/download/*}download/v$version-build.$number/" "$updates"
+  # With a key that doesn't belong to the app's public key, the feed has no signature, and no copy would accept it.
+  grep -q 'sparkle:edSignature="[^"]' "$updates/appcast.xml" || { echo "✗ The private key doesn't match UPDATE_PUBLIC_KEY." >&2; exit 1; }
+  grep -q "<sparkle:version>$number</sparkle:version>" "$updates/appcast.xml"
+  cp "$updates/appcast.xml" "$output/"
+elif [ -n "$key" ] && [ -n "${CI:-}" ]; then
+  # Publishing without a feed would leave every installed copy unable to update.
+  echo "✗ The secret SPARKLE_PRIVATE_KEY is missing. Run Scripts/setup-update-key.sh." >&2
+  exit 1
+fi
 
 echo "$version" > "$output/version"
 echo "✓ $output/$name ($(du -h "$output/$name" | cut -f1 | tr -d ' '))"

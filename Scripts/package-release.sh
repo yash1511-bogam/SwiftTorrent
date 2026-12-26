@@ -79,8 +79,8 @@ if [[ "$feed" == *github.com//* || -z "$key" ]]; then
 fi
 
 echo "▸ Writing the update feed…"
-# Signs the disk image with the private key that generate_keys stored in your keychain.
-"$packages/artifacts/sparkle/Sparkle/bin/generate_appcast" \
+# Signs the disk image with the private key that Scripts/setup-update-key.sh stored in your keychain.
+"$packages/artifacts/sparkle/Sparkle/bin/generate_appcast" --account SwiftTorrent \
   --download-url-prefix "${feed%latest/download/*}download/v$version/" \
   "$updates"
 

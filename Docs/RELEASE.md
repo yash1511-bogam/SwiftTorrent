@@ -49,26 +49,26 @@ The script:
 It doesn't publish anything.
 
 ## 4. Updates
-Check for Updates looks at the releases of `UPDATE_GITHUB_REPOSITORY`, compares version and build
-number, and offers the newest disk image. That works without a signing key, but the person installs the
-update by hand.
+SwiftTorrent updates itself with [Sparkle](https://sparkle-project.org). It reads `appcast.xml` from the
+newest GitHub release, checks the download against a public key built into the app, installs it and opens
+again. Every push to `main` publishes such a release (see Automatic builds).
 
-With a signing key, SwiftTorrent updates itself with [Sparkle](https://sparkle-project.org) instead. It
-reads `appcast.xml` from the newest GitHub release, checks the download against a public key built into
-the app, and installs it.
+Without a public key in the project, Check for Updates only compares version and build number with the
+releases of `UPDATE_GITHUB_REPOSITORY`, and opens the newest disk image in the browser. Builds 5 to 8 were
+made that way, so people who have one of them install the next version by hand once.
 
 ### Set up once
-1. Build the project once so Xcode downloads Sparkle, then run its `generate_keys` tool. Right-click
-   Sparkle under Package Dependencies in Xcode, choose Show in Finder, and look in
-   `../../artifacts/sparkle/Sparkle/bin`. The tool stores a private key in your keychain and prints
-   the public key. Back up the private key (`generate_keys -x <file>`) somewhere safe: without it,
-   existing copies of the app may no longer accept your updates.
-2. In the project's build settings, set:
-   - `UPDATE_PUBLIC_KEY` to the public key.
-   - `UPDATE_GITHUB_REPOSITORY` to `owner/name`. The repository must be public, so that the app can
-     download releases without signing in.
+Run `Scripts/setup-update-key.sh` on your own Mac, with the GitHub CLI signed in. It makes a key pair,
+keeps the private key in your login keychain (as “SwiftTorrent”), saves it as the repository's encrypted
+secret `SPARKLE_PRIVATE_KEY`, and sets `UPDATE_PUBLIC_KEY` in the build settings. Commit that change.
 
-### For each release
+- **Back up the private key**: `generate_keys --account SwiftTorrent -x <file>`, and keep the file somewhere
+  safe, not in the project. Without the key, installed copies can't be updated anymore. `generate_keys` is
+  in `build/packages/artifacts/sparkle/Sparkle/bin`.
+- Whoever can push to the repository can publish an update that every copy installs.
+- `UPDATE_GITHUB_REPOSITORY` must be public, so that the app can download releases without signing in.
+
+### For each notarized release
 1. Raise `MARKETING_VERSION` (what people see) and `CURRENT_PROJECT_VERSION` (what Sparkle compares)
    for both targets. An update whose build number isn't higher is ignored.
 2. Run `Scripts/package-release.sh`.
@@ -88,7 +88,12 @@ the links to their source code. Before a release, check for a newer yt-dlp.
 Every push to `main` runs `.github/workflows/build.yml` on an Apple silicon Mac: it runs the tests,
 builds with `Scripts/package-ci.sh` and adds a disk image to Releases, named after the version and the
 run's number. These builds are for Apple silicon only and aren't notarized, so macOS asks people to
-allow them in System Settings › Privacy & Security. Check for Updates offers them by their build number.
+allow them in System Settings › Privacy & Security. That's only needed the first time: updates that the app
+installs itself open right away.
+
+Each one becomes the latest release and carries a signed `appcast.xml`, which installed copies update from.
+The commit message is shown in the update window. The run fails before publishing if the secret is missing or
+belongs to another key.
 
 Compiled code, packages and the media tools are cached between runs, so a push only compiles what
 changed. To start over, delete the caches under Actions › Caches.

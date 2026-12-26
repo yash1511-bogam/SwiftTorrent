@@ -245,8 +245,13 @@ private final class UpdateProgressPanel {
 private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrency SPUStandardUserDriverDelegate {
   weak var owner: UpdateController?
 
+  /// Automatic builds share a version, so the build number tells them apart.
+  private static func name(_ item: SUAppcastItem) -> String {
+    MainActor.assumeIsolated { UpdateController.name(item.displayVersionString, Int(item.versionString) ?? 0) }
+  }
+
   func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-    owner?.found(version: item.displayVersionString)
+    owner?.found(version: Self.name(item))
   }
 
   func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) { owner?.clear() }
@@ -262,7 +267,7 @@ private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrenc
     _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
     immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
   ) -> Bool {
-    owner?.readyToInstall(version: item.displayVersionString, install: immediateInstallHandler)
+    owner?.readyToInstall(version: Self.name(item), install: immediateInstallHandler)
     return true
   }
 

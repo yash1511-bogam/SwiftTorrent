@@ -156,7 +156,7 @@
         "SUPPORTED_PLATFORMS": "macosx",
         "SUPPORTS_MACCATALYST": "NO",
         "UPDATE_GITHUB_REPOSITORY": "yash1511-bogam/SwiftTorrent",
-        "UPDATE_PUBLIC_KEY": "",
+        "UPDATE_PUBLIC_KEY": "e46IOfui+BzD/HQ54cJNnWudkMtLQezFbTTaSGlB1sk=",
       },
     }, {
       "name": "SwiftTorrent Widget Extension",

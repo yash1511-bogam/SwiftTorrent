@@ -108,7 +108,14 @@ jobs:
             || { tail -100 "$RUNNER_TEMP/tests.log"; exit 1; }
 
       - name: Build and package
-        run: Scripts/package-ci.sh "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
+        env:
+          # Signs the update feed. Scripts/setup-update-key.sh saves it.
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          RELEASE_NOTES=$(printf '%s' "$MESSAGE" | grep -v '^Co-Authored-By:' || true)
+          export RELEASE_NOTES
+          Scripts/package-ci.sh "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
 
       - name: Save packages
         if: always() && steps.packages.outputs.cache-hit != 'true' && hashFiles('build/packages/workspace-state.json') != ''
@@ -138,8 +145,7 @@ jobs:
             echo
             echo "This automatic build isn't notarized by Apple. The first time you open it, macOS blocks it: go to System Settings › Privacy & Security and click **Open Anyway**."
           } > notes.md
-          # Not marked as the latest release: apps with a signing key get their updates from that one, and only
-          # Scripts/package-release.sh makes those. Check for Updates finds this one by its build number.
-          gh release create "v$version-build.$GITHUB_RUN_NUMBER" ./*.dmg ./*.sha256 \
+          # Installed copies read appcast.xml from the latest release, and update themselves from it.
+          gh release create "v$version-build.$GITHUB_RUN_NUMBER" ./*.dmg ./*.sha256 ./appcast.xml \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "SwiftTorrent $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest=false
+            --title "SwiftTorrent $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest
