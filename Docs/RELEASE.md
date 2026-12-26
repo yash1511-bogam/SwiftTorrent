@@ -5,21 +5,12 @@
 2. Sign in to Xcode › Settings › Apple Accounts with an account on that team.
 3. A permanent bundle identifier (the project currently uses a development placeholder).
 
-## 2. Enable the App Group (widgets and controls)
-Widgets and Control Center controls read live data through an App Group, which requires a signing
-certificate. Development builds without a team leave it out, and the widgets show “Open
-Swirl”. Once a team is set:
-
-1. Add this to both `App/Swirl.entitlements` and
-   `Widget Extension/Widget Extension.entitlements`:
-   ```xml
-   <key>com.apple.security.application-groups</key>
-   <array>
-     <string>group.<your bundle identifier></string>
-   </array>
-   ```
-2. Update `AppGroup.id` in `Shared/SharedContainer.swift` to the same identifier.
-3. Build once with the team so Xcode registers the group with Apple.
+## 2. Widgets and controls
+They need no setup and no certificate. The app and the widget extension share one folder,
+`~/Library/Application Support/<bundle identifier>/`, through the
+`temporary-exception.files.home-relative-path.read-write` entitlement in `App/Swirl.entitlements` and
+`Widget Extension/Widget Extension.entitlements`. If you change the app's bundle identifier, change the
+folder in the extension's entitlements to match.
 
 ## 3. Distribution outside the Mac App Store (Developer ID + notarization)
 Store notarization credentials once:
@@ -108,7 +99,8 @@ run outside the sandbox. Before archiving for it, remove:
 - the Swirl Media Service target, and Video & Audio with it.
 
 The app is sandboxed with only the entitlements it needs: outgoing and incoming network access,
-the Downloads folder, folders the person chooses (security-scoped bookmarks) and the App Group.
+the Downloads folder, folders the person chooses (security-scoped bookmarks) and
+the folder shared with the widgets. App Review may ask to replace that folder with an App Group.
 Archive in Xcode (Product › Archive) and distribute with the App Store Connect method. Review
 notes should mention that Swirl is a BitTorrent client for legally distributable content
 and accepts incoming peer connections.
@@ -120,5 +112,5 @@ and accepts incoming peer connections.
 - [ ] An older copy of the app finds and installs the new version.
 - [ ] A video downloads and plays from the notarized app, which proves the tools are signed correctly.
 - [ ] `spctl -a -vv` accepts the app after notarization.
-- [ ] Widgets and Control Center controls show live data (App Group enabled).
+- [ ] Widgets and Control Center controls show live data.
 - [ ] The first-launch permissions screen appears on a fresh account.

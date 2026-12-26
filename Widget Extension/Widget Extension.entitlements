@@ -4,5 +4,9 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Library/Application Support/app.bitrig.new.4a9493cd-a8ca-4a1b-bc9c-1b0f0facd177/</string>
+	</array>
 </dict>
 </plist>

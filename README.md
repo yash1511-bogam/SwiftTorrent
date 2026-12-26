@@ -71,11 +71,6 @@ Each release includes a SHA-256 checksum for the disk image.
 **Updates** — Swirl looks for new versions when it opens and every hour after that. When there is one, it
 appears at the bottom of the sidebar. Every update's signature is checked before it's installed.
 
-> [!NOTE]
-> Widgets and Control Center controls need an App Group to show live data, which takes an Apple Developer
-> certificate. In the builds published here they show “Open Swirl” instead. See
-> [Releasing](Docs/RELEASE.md#2-enable-the-app-group-widgets-and-controls).
-
 ## Build from source
 
 You need Xcode 27.2 or later. Clone the repository, open the project and run the **Swirl** scheme:

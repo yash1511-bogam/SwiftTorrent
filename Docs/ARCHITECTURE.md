@@ -23,7 +23,7 @@ Swirl.app ─────────────── SwiftUI + AppKit interfa
 | `Media Service/` | XPC service | Runs yt-dlp and FFmpeg for the app |
 | `App/` | Swirl | Interface, models, integrations (Dock, menu bar, notifications, widgets bridge), App Intents |
 | `Widget Extension/` | Widget extension | Small/medium/large widgets, Control Center controls |
-| `Shared/` | App + extension | App Group access, shared transfer snapshot, command queue, shared intents, formatting, brand glyph |
+| `Shared/` | App + extension | Shared folder, transfer snapshot, command queue, shared intents, formatting, brand glyph |
 
 ## Engine
 
@@ -153,8 +153,8 @@ last one finishes, so it uses no memory otherwise.
 | Floating panel | A floating mini transfers window (`.windowLevel(.floating)`). |
 | Live Activities | ActivityKit on macOS 27.3 and later: the app icon filling in the menu bar while transferring; opened, it lists up to four transfers with their speeds, and Pause. macOS only lets the frontmost app start one; updates continue in the background. Earlier versions use the menu bar item, Dock tile and floating panel. |
 
-Widgets and controls never run the engine. They read a small JSON snapshot in the App Group
-container and send commands through a file-locked queue plus a Darwin notification that wakes the
+Widgets and controls never run the engine. They read a small JSON snapshot in a folder that both
+have an entitlement for (`SharedFolder`) and send commands through a file-locked queue plus a Darwin notification that wakes the
 app.
 
 ## Performance notes

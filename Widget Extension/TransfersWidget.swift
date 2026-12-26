@@ -16,12 +16,12 @@ struct TransfersProvider: TimelineProvider {
 
   func getSnapshot(in context: Context, completion: @escaping (TransfersEntry) -> Void) {
     WidgetProcess.endIfReplaced()
-    completion(TransfersEntry(date: .now, state: context.isPreview ? (SharedTransferState.read() ?? .preview) : SharedTransferState.read()))
+    completion(TransfersEntry(date: .now, state: SharedTransferState.read()?.current() ?? (context.isPreview ? .preview : nil)))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TransfersEntry>) -> Void) {
     WidgetProcess.endIfReplaced()
-    let state = SharedTransferState.read()
+    let state = SharedTransferState.read()?.current()
     // The app reloads timelines when transfers change; this is only a fallback refresh.
     let active = (state?.activeCount ?? 0) > 0 && state?.appIsRunning == true
     let next = Date.now.addingTimeInterval(active ? 5 * 60 : 30 * 60)

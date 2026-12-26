@@ -501,7 +501,7 @@ private struct WidgetSettings: View {
       CardSection {
         Toggle("Include recently completed transfers", isOn: $settings.widgetsIncludeCompleted)
         LabeledContent("Shared data") {
-          if AppGroup.containerURL != nil {
+          if SharedFolder.isAvailable {
             Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
           } else {
             Label("Unavailable in this build", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)

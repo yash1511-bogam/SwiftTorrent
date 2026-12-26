@@ -17,7 +17,6 @@ enum ArrowArtwork {
   struct Tone: Sendable {
     let red: Double, green: Double, blue: Double
     var color: Color { Color(.displayP3, red: red, green: green, blue: blue) }
-    var cgColor: CGColor { CGColor(colorSpace: CGColorSpace(name: CGColorSpace.displayP3)!, components: [red, green, blue, 1])! }
   }
 
   /// From the outermost, blue one to the gold one in front.
@@ -63,19 +62,25 @@ enum ArrowArtwork {
     return outermost.copy(using: &transform) ?? outermost
   }
 
-  /// Draws the arrow in its own colours into a y-down context.
-  static func draw(in rect: CGRect, context: CGContext) {
-    guard let space = CGColorSpace(name: CGColorSpace.displayP3) else { return }
-    for layer in layers {
-      let path = path(layer, in: rect), box = path.boundingBoxOfPath
-      guard let gradient = CGGradient(colorsSpace: space, colors: [layer.top.cgColor, layer.bottom.cgColor] as CFArray, locations: [0, 1])
-      else { continue }
-      context.saveGState()
+  /// Draws the arrow in one solid colour into a y-down context, for the menu bar. Every other layer, with a
+  /// clear gap around each, still reads as arrows on top of one another there; all six would run together.
+  static func drawSolid(in rect: CGRect, context: CGContext) {
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
+    context.setFillColor(CGColor(gray: 0, alpha: 1))
+    context.setLineJoin(.round)
+    context.setLineWidth(rect.height / 8.5)
+    for index in stride(from: 0, to: layers.count, by: 2) {
+      let path = path(layers[index], in: rect)
+      if index > 0 {
+        context.setBlendMode(.clear)
+        context.addPath(path)
+        context.strokePath()
+      }
+      context.setBlendMode(.normal)
       context.addPath(path)
-      context.clip()
-      context.drawLinearGradient(gradient, start: CGPoint(x: box.midX, y: box.minY), end: CGPoint(x: box.midX, y: box.maxY), options: [])
-      context.restoreGState()
+      context.fillPath()
     }
+    context.endTransparencyLayer()
   }
 }
 

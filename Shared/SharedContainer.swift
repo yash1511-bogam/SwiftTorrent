@@ -1,24 +1,24 @@
 import Foundation
 
-/// The App Group shared by Swirl and its widget extension.
-enum AppGroup {
-  static let id = "group.app.bitrig.new.4a9493cd-a8ca-4a1b-bc9c-1b0f0facd177"
+/// The folder Swirl and its widget extension share, in the person's own Application Support.
+///
+/// Each of them runs in a sandbox of its own, and an App Group would need a paid signing certificate. Both
+/// instead have an entitlement for this one folder, which other sandboxed apps can't open.
+enum SharedFolder {
+  /// Named after the app, whichever of the two is asking.
+  private static let name = (Bundle.main.bundleIdentifier ?? "Swirl").replacing(".widget-extension", with: "")
 
-  /// The group container, or nil when the build isn't signed with the App Group entitlement.
-  static var containerURL: URL? {
-    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)
-  }
+  /// Not `URL.applicationSupportDirectory`: in a sandbox that's inside the process's own container.
+  static let url: URL = {
+    let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+    let folder = URL(filePath: home, directoryHint: .isDirectory)
+      .appending(path: "Library/Application Support/\(name)", directoryHint: .isDirectory)
+    try? FileManager.default.createDirectory(
+      at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    return folder
+  }()
 
-  /// Where shared files live: the group container when available, otherwise this
-  /// process's own Application Support folder (so in-app features keep working).
-  static var sharedDirectory: URL {
-    let base =
-      containerURL?.appending(path: "Library/Application Support", directoryHint: .isDirectory)
-      ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let directory = AppFolder.folder("Swirl Shared", formerly: "SwiftTorrent Shared", in: base)
-    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    return directory
-  }
+  static var isAvailable: Bool { access(url.path, R_OK | W_OK) == 0 }
 }
 
 /// The transfer summary that widgets, controls and Shortcuts read.
@@ -59,7 +59,7 @@ struct SharedTransferState: Codable, Sendable, Hashable {
   static let fileName = "TransferState.json"
 
   static func read() -> SharedTransferState? {
-    let url = AppGroup.sharedDirectory.appending(path: fileName)
+    let url = SharedFolder.url.appending(path: fileName)
     guard let data = try? Data(contentsOf: url),
       let state = try? JSONDecoder().decode(SharedTransferState.self, from: data),
       state.version == version
@@ -67,8 +67,28 @@ struct SharedTransferState: Codable, Sendable, Hashable {
     return state
   }
 
+  /// What a widget should show. Speeds that nothing has updated for a while mean that the app stopped
+  /// without saying so, as when it's forced to quit.
+  func current(at date: Date = .now) -> SharedTransferState {
+    guard appIsRunning, downloadRate >= 1 || uploadRate >= 1, date.timeIntervalSince(updated) > 120 else { return self }
+    var state = self
+    state.stop()
+    return state
+  }
+
+  /// The state once the app has quit.
+  mutating func stop() {
+    appIsRunning = false
+    downloadRate = 0
+    uploadRate = 0
+    for i in transfers.indices {
+      transfers[i].downloadRate = 0
+      transfers[i].uploadRate = 0
+    }
+  }
+
   func write() {
-    let url = AppGroup.sharedDirectory.appending(path: Self.fileName)
+    let url = SharedFolder.url.appending(path: Self.fileName)
     guard let data = try? JSONEncoder().encode(self) else { return }
     try? data.write(to: url, options: .atomic)
   }
@@ -117,7 +137,7 @@ enum SharedCommands {
   private static let fileName = "Commands.json"
 
   static func send(_ command: SharedCommand) {
-    let url = AppGroup.sharedDirectory.appending(path: fileName)
+    let url = SharedFolder.url.appending(path: fileName)
     withLock {
       var queue = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([SharedCommand].self, from: $0) } ?? []
       queue.append(command)
@@ -130,7 +150,7 @@ enum SharedCommands {
 
   /// Removes and returns every queued command.
   static func drain() -> [SharedCommand] {
-    let url = AppGroup.sharedDirectory.appending(path: fileName)
+    let url = SharedFolder.url.appending(path: fileName)
     return withLock {
       guard let data = try? Data(contentsOf: url),
         let queue = try? JSONDecoder().decode([SharedCommand].self, from: data), !queue.isEmpty
@@ -142,7 +162,7 @@ enum SharedCommands {
 
   /// A cross-process advisory lock so the app and extension never interleave queue writes.
   private static func withLock<T>(_ body: () -> T) -> T {
-    let lockURL = AppGroup.sharedDirectory.appending(path: "Commands.lock")
+    let lockURL = SharedFolder.url.appending(path: "Commands.lock")
     let fd = open(lockURL.path, O_CREAT | O_RDWR, 0o644)
     if fd >= 0 { flock(fd, LOCK_EX) }
     defer {

@@ -113,7 +113,7 @@ final class WidgetBridge {
     }
 
     let signature = torrents.map { "\($0.id.rawValue):\($0.activity.rawValue):\($0.isComplete)" }.joined(separator: ",")
-      + "|\(alternativeSpeeds)|\(includeCompleted)"
+      + "|\(alternativeSpeeds)|\(includeCompleted)|\(state.downloadRate >= 1)|\(state.uploadRate >= 1)"
     let now = Date()
     let meaningful = signature != lastSignature
     if meaningful || now.timeIntervalSince(lastWrite) > 10 {
@@ -139,15 +139,7 @@ final class WidgetBridge {
   }
 
   func appWillTerminate() {
-    SharedTransferState.modify { state in
-      state.appIsRunning = false
-      state.downloadRate = 0
-      state.uploadRate = 0
-      for i in state.transfers.indices {
-        state.transfers[i].downloadRate = 0
-        state.transfers[i].uploadRate = 0
-      }
-    }
+    SharedTransferState.modify { $0.stop() }
     WidgetCenter.shared.reloadAllTimelines()
   }
 }
