@@ -175,7 +175,7 @@ private struct SmallTransfersView: View {
   let state: SharedTransferState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 6) {
       WidgetHeader(state: state)
       Spacer(minLength: 0)
       WidgetSpeed(symbol: "arrow.down", rate: state.downloadRate)
@@ -210,7 +210,7 @@ private struct MediumTransfersView: View {
       }
       .frame(width: 120, alignment: .leading)
 
-      VStack(alignment: .leading, spacing: 9) {
+      VStack(alignment: .leading, spacing: 6) {
         let transfers = state.transfers.filter { !$0.isComplete }.prefix(3)
         if transfers.isEmpty {
           Spacer()
@@ -231,12 +231,12 @@ private struct LargeTransfersView: View {
   let state: SharedTransferState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      WidgetHeader(state: state)
-      HStack(spacing: 18) {
-        WidgetSpeed(symbol: "arrow.down", rate: state.downloadRate)
-        WidgetSpeed(symbol: "arrow.up", rate: state.uploadRate)
-        Spacer()
+    let transfers = state.transfers.filter { !$0.isComplete || $0.uploadRate >= 1 }
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 14) {
+        WidgetHeader(state: state)
+        WidgetSpeed(symbol: "arrow.down", rate: state.downloadRate, font: .callout)
+        WidgetSpeed(symbol: "arrow.up", rate: state.uploadRate, font: .callout)
       }
       HStack(spacing: 14) {
         WidgetStat(title: "Downloading", value: state.downloadingCount)
@@ -245,7 +245,25 @@ private struct LargeTransfersView: View {
         WidgetStat(title: "Paused", value: state.pausedCount)
       }
       Divider()
-      let transfers = state.transfers.filter { !$0.isComplete || $0.uploadRate >= 1 }.prefix(5)
+      // As much as fits: finished transfers give way first, then the last of the active ones.
+      ViewThatFits(in: .vertical) {
+        list(transfers.prefix(5), completed: 2)
+        list(transfers.prefix(5), completed: 1)
+        list(transfers.prefix(5), completed: 0)
+        list(transfers.prefix(4), completed: 0)
+        list(transfers.prefix(3), completed: 0)
+        list(transfers.prefix(2), completed: 0)
+      }
+      .frame(maxHeight: .infinity, alignment: .top)
+      ViewThatFits(in: .horizontal) {
+        controls.labelStyle(.titleAndIcon)
+        controls.labelStyle(.iconOnly)
+      }
+    }
+  }
+
+  private func list(_ transfers: ArraySlice<SharedTransferState.Transfer>, completed: Int) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
       if transfers.isEmpty {
         Text("No active transfers")
           .font(.callout)
@@ -253,30 +271,34 @@ private struct LargeTransfersView: View {
       } else {
         ForEach(transfers) { WidgetTransferRow(transfer: $0) }
       }
-      if !state.recentlyCompleted.isEmpty {
+      if completed > 0, !state.recentlyCompleted.isEmpty {
         Text("Completed")
           .font(.caption.weight(.semibold))
           .foregroundStyle(.secondary)
-        ForEach(state.recentlyCompleted.prefix(2)) { transfer in
+        ForEach(state.recentlyCompleted.prefix(completed)) { transfer in
           Label(transfer.name, systemImage: "checkmark.circle.fill")
             .font(.caption)
             .lineLimit(1)
             .foregroundStyle(.secondary)
         }
       }
-      Spacer(minLength: 0)
-      HStack {
-        Button(intent: PauseAllTransfersIntent()) { Label("Pause All", systemImage: "pause.fill") }
-        Button(intent: ResumeAllTransfersIntent()) { Label("Resume All", systemImage: "play.fill") }
-        Spacer()
-        Toggle(isOn: state.alternativeSpeeds, intent: SetAlternativeSpeedsIntent(value: !state.alternativeSpeeds)) {
-          Label("Alternative Speeds", systemImage: "tortoise")
-        }
-        .toggleStyle(.button)
-      }
-      .font(.caption)
-      .labelStyle(.titleAndIcon)
     }
+  }
+
+  private var controls: some View {
+    HStack {
+      Button(intent: PauseAllTransfersIntent()) { Label("Pause All", systemImage: "pause.fill") }
+      Button(intent: ResumeAllTransfersIntent()) { Label("Resume All", systemImage: "play.fill") }
+      Spacer(minLength: 0)
+      // Only the tortoise, as in the app's toolbar; its name is too long for the space that's left.
+      Button(intent: SetAlternativeSpeedsIntent(value: !state.alternativeSpeeds)) {
+        Label("Alternative Speeds", systemImage: state.alternativeSpeeds ? "tortoise.fill" : "tortoise")
+          .labelStyle(.iconOnly)
+      }
+      .accessibilityAddTraits(state.alternativeSpeeds ? .isSelected : [])
+    }
+    .font(.caption)
+    .lineLimit(1)
   }
 }
 
@@ -292,6 +314,8 @@ private struct WidgetStat: View {
       Text(title)
         .font(.caption2)
         .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
     .accessibilityElement(children: .combine)
   }
