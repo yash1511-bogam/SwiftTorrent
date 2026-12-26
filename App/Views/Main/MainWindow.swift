@@ -428,9 +428,7 @@ struct EmptyLibraryView: View {
       Label {
         Text("No Transfers")
       } icon: {
-        ArrowGlyph()
-          .frame(width: 44, height: 44)
-          .foregroundStyle(.tertiary)
+        LayeredArrow(size: 64)
       }
     } description: {
       Text("Drag a torrent file or magnet link here, or add one to get started.")

@@ -57,11 +57,8 @@ struct TransfersWidgetView: View {
       }
     } else {
       VStack(spacing: 8) {
-        ArrowGlyph()
-          .fill(.tint)
-          .frame(width: 30, height: 30)
+        LayeredArrow(size: 40)
           .widgetAccentable()
-          .accessibilityHidden(true)
         Text("Open Swirl to see your transfers.")
           .font(.callout)
           .multilineTextAlignment(.center)
@@ -102,11 +99,8 @@ private struct WidgetHeader: View {
 
   var body: some View {
     HStack(spacing: 5) {
-      ArrowGlyph()
-        .fill(.tint)
-        .frame(width: 13, height: 13)
+      LayeredArrow(size: 16)
         .widgetAccentable()
-        .accessibilityHidden(true)
       Text("Swirl")
         .fontWeight(.semibold)
       Spacer(minLength: 0)

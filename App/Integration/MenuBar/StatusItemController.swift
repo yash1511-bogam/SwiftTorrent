@@ -29,17 +29,13 @@ final class StatusItemController: NSObject {
     popover.contentViewController = host
   }
 
-  /// The arrow from the app icon as a template image, so the menu bar tints it for light, dark and
-  /// tinted menu bars.
+  /// The arrow from the app icon in its own colours, which read on both light and dark menu bars.
   static let menuBarImage: NSImage = {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
       guard let context = NSGraphicsContext.current?.cgContext else { return false }
-      context.addPath(ArrowGeometry.path(in: rect.insetBy(dx: 1.5, dy: 1.5)))
-      context.setFillColor(NSColor.black.cgColor)
-      context.fillPath()
+      ArrowArtwork.draw(in: rect.insetBy(dx: 0.5, dy: 0.5), context: context)
       return true
     }
-    image.isTemplate = true
     image.accessibilityDescription = "Swirl"
     return image
   }()
