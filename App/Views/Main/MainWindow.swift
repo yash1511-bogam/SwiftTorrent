@@ -428,6 +428,7 @@ struct EmptyLibraryView: View {
         }
         .buttonStyle(.glass)
         .controlSize(.large)
+        .fixedSize()
       }
     }
   }

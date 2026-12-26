@@ -15,7 +15,7 @@ enum AppGroup {
     let base =
       containerURL?.appending(path: "Library/Application Support", directoryHint: .isDirectory)
       ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let directory = base.appending(path: "SwiftTorrent Shared", directoryHint: .isDirectory)
+    let directory = AppFolder.folder("Swirl Shared", formerly: "SwiftTorrent Shared", in: base)
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     return directory
   }

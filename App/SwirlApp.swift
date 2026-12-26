@@ -134,9 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   override init() {
     FolderAccess.restoreAccess()
     let settings = AppSettings()
-    // The app was first called SwiftTorrent. Its folder keeps that name, so nobody's transfers and settings are lost.
-    let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appending(path: "SwiftTorrent", directoryHint: .isDirectory)
+    let support = AppFolder.library
     let session = TorrentSession(
       configuration: settings.sessionConfiguration, databaseURL: support.appending(path: "Library.sqlite"))
     self.settings = settings

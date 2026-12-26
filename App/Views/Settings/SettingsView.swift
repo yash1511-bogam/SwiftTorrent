@@ -582,8 +582,7 @@ private struct AdvancedSettings: View {
       }
       CardSection {
         Button("Show Library in Finder") {
-          let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "SwiftTorrent")
-          NSWorkspace.shared.activateFileViewerSelecting([url])
+          NSWorkspace.shared.activateFileViewerSelecting([AppFolder.library])
         }
       }
     }

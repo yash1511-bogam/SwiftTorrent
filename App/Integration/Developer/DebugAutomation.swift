@@ -62,6 +62,8 @@ final class DebugAutomation {
         }
       },
       "open": { router.showMainWindow() },
+      "help": { router.openWindow?(id: "help") },
+      "about": { NSApp.orderFrontStandardAboutPanel(nil) },
       "menuopen": {
         var log: [String] = []
         if let windowMenu = NSApp.windowsMenu {
@@ -169,6 +171,12 @@ final class DebugAutomation {
         NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.makeKeyAndOrderFront(nil)
       },
     ]
+    for pane in SettingsPane.allCases {
+      handlers["pane." + pane.rawValue] = {
+        UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.storageKey)
+        router.showSettings()
+      }
+    }
     for tab in ["general", "files", "peers", "trackers", "pieces", "activity"] {
       handlers["tab." + tab] = { UserDefaults.standard.set(tab, forKey: "inspectorTab") }
     }
