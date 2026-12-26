@@ -57,14 +57,6 @@ inside the app, so there's nothing else to install.
 - **11 languages** — English, German, Spanish, French, Hindi, Italian, Japanese, Korean, Brazilian
   Portuguese, Russian and Simplified Chinese.
 
-<div align="center">
-
-<img src="Docs/Images/dock-progress.png" width="560" alt="The Dock icon filling from bottom to top as a download progresses">
-
-*The Dock icon fills with its own colours as a download progresses.*
-
-</div>
-
 ## Install
 
 **Requirements:** a Mac with Apple silicon (M1 or later) and macOS 26 or later. Intel Macs aren't supported.
@@ -83,16 +75,6 @@ appears at the bottom of the sidebar. Every update's signature is checked before
 > Widgets and Control Center controls need an App Group to show live data, which takes an Apple Developer
 > certificate. In the builds published here they show “Open Swirl” instead. See
 > [Releasing](Docs/RELEASE.md#2-enable-the-app-group-widgets-and-controls).
-
-## App icon
-
-Swirl's icon adapts to every icon style in macOS.
-
-<div align="center">
-
-<img src="Docs/Images/app-icon-appearances.png" width="760" alt="The app icon in the Default, Dark, Clear Light, Clear Dark, Tinted Light and Tinted Dark styles">
-
-</div>
 
 ## Build from source
 
