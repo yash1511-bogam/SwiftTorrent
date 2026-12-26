@@ -20,6 +20,8 @@ struct DestinationTests {
       var written = 0
       /// Fails once this much was written.
       var failure: (after: Int, problem: Problem)?
+      /// Takes no more than this until it's raised, so a test knows how far a file got however fast the Mac is.
+      var limit = Int.max
     }
     static let part = 50_000
     let state = Mutex(State())
@@ -50,6 +52,7 @@ struct DestinationTests {
       }
       func write(_ data: Data) async throws {
         try await Task.sleep(for: owner.delay)
+        while owner.state.withLock({ $0.written + data.count > $0.limit }) { try await Task.sleep(for: .milliseconds(5)) }
         try owner.state.withLock {
           if let failure = $0.failure, $0.written + data.count > failure.after {
             $0.failure = nil
@@ -182,29 +185,41 @@ struct DestinationTests {
   }
 
   @Test func continuesAfterPausingAndQuitting() async throws {
-    let setup = try await Setup(), destination = Destination(delay: .milliseconds(3))
+    let setup = try await Setup(), destination = Destination(delay: .milliseconds(1))
     defer { setup.workspace.cleanup() }
+    // Each stop comes in the middle of the first file, which has 700,000 bytes.
+    func arrive(_ bytes: Int) async throws {
+      for _ in 0..<600 {
+        if destination.state.withLock({ $0.written >= bytes }) { return }
+        try await Task.sleep(for: .milliseconds(50))
+      }
+      Issue.record("Only \(destination.state.withLock { $0.written }) of \(bytes) bytes arrived")
+      throw CancellationError()
+    }
+    destination.state.withLock { $0.limit = 300_000 }
     var session = await setup.leecher(destination)
     _ = try await session.add(torrentFile: setup.torrent, options: Self.added())
-    await session.setLimits(setup.id, download: 250_000, upload: nil)
     await setup.connect(session)
-    _ = try await Self.wait(session, setup.id) { $0.progress > 0.25 }
+    try await arrive(200_000)
     await session.pause([setup.id])
     _ = try await Self.wait(session, setup.id) { $0.activity == .paused }
+    #expect(destination.state.withLock { $0.continuedAt } == [])
+
+    let beforeResuming = destination.state.withLock { $0.limit = $0.written + 250_000; return $0.written }
     await session.resume([setup.id])
     await setup.connect(session)
-    _ = try await Self.wait(session, setup.id) { $0.progress > 0.5 }
+    try await arrive(beforeResuming + 150_000)
     await session.shutdown()
-    let before = destination.state.withLock { ($0.continuedAt.count, $0.written) }
-    #expect(before.0 >= 1)
+    #expect(destination.state.withLock { $0.continuedAt.count } == 1)
 
+    destination.state.withLock { $0.limit = .max }
     session = await setup.leecher(destination)
-    await session.setLimits(setup.id, download: nil, upload: nil)
     await setup.connect(session)
     _ = try await Self.wait(session, setup.id) { $0.isComplete }
-    #expect(destination.state.withLock { $0.continuedAt.count } > before.0)
+    let continuedAt = destination.state.withLock { $0.continuedAt }
+    #expect(continuedAt.count == 2 && continuedAt[0] >= 150_000 && continuedAt[1] > continuedAt[0])
     // Only what hadn't arrived in a whole part was sent twice.
-    #expect(destination.state.withLock { $0.written } < 1_045_678 + 4 * Destination.part + 4 * 32_768)
+    #expect(destination.state.withLock { $0.written } < 1_045_678 + 2 * Destination.part + 2 * 32_768)
     try setup.check(destination)
     await session.shutdown()
     await setup.seeder.shutdown()
