@@ -15,6 +15,9 @@ struct OpenSourceSettings: View {
     OpenSourceProject(
       name: "Sparkle", purpose: "Installs updates to Swirl", license: "MIT", symbol: "sparkles",
       website: "https://sparkle-project.org", file: "License-Sparkle"),
+    OpenSourceProject(
+      name: "Borel", purpose: "Shapes the handwritten welcome", license: "OFL 1.1", symbol: "signature",
+      website: "https://github.com/RosaWagner/Borel", file: "License-Borel"),
   ]
 
   @State private var shown: OpenSourceProject?

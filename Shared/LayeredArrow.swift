@@ -46,6 +46,9 @@ enum ArrowArtwork {
     return path
   }()
 
+  /// The outermost arrow in the artwork's own coordinates.
+  static let outline = Path(outermost)
+
   /// Where a layer starts and ends within the outermost arrow, from its top (0) to its tip (1).
   static func extent(of layer: Layer) -> (top: CGFloat, bottom: CGFloat) {
     let bounds = outermost.boundingBoxOfPath, middle = (layer.middle - bounds.minY) / bounds.height

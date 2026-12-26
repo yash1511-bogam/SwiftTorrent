@@ -153,6 +153,10 @@ last one finishes, so it uses no memory otherwise.
 | Floating panel | A floating mini transfers window (`.windowLevel(.floating)`). |
 | Live Activities | ActivityKit on macOS 27.3 and later: the app icon filling in the menu bar while transferring; opened, it lists up to four transfers with their speeds, and Pause. macOS only lets the frontmost app start one; updates continue in the background. Earlier versions use the menu bar item, Dock tile and floating panel. |
 
+The first launch of a new install opens with a film over the whole screen (`App/Views/Intro`). It's drawn with
+`Canvas` for any moment in time, waits until the app has finished opening behind it, and then shrinks into the main
+window. Someone who reduces motion sees its last frame. To look at it again: `open -a Swirl --args -playIntro YES`.
+
 Widgets and controls never run the engine. They read a small JSON snapshot in a folder that both
 have an entitlement for (`SharedFolder`) and send commands through a file-locked queue plus a Darwin notification that wakes the
 app.

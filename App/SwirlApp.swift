@@ -155,6 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     launchedAsLoginItem =
       event?.eventID == AEEventID(kAEOpenApplication)
       && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    // Before the main window opens, so that it opens behind the film.
+    if !launchedAsLoginItem { FirstLaunchIntro.shared.playIfNew(router: router) }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -229,6 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func application(_ application: NSApplication, open urls: [URL]) {
+    FirstLaunchIntro.shared.close()
     store.open(urls)
     router.showMainWindow()
   }

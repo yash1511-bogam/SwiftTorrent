@@ -210,7 +210,7 @@ struct MainWindow: View {
         store.isImportingTorrentFile = false
       }
     }
-    .sheet(isPresented: Binding(get: { !hasCompletedOnboarding }, set: { if !$0 { hasCompletedOnboarding = true } })) {
+    .sheet(isPresented: Binding(get: { !hasCompletedOnboarding && !FirstLaunchIntro.shared.isShowing }, set: { if !$0 { hasCompletedOnboarding = true } })) {
       PermissionsOnboardingView()
     }
     .sheet(item: Binding(get: { store.pendingTorrents.first }, set: { if $0 == nil, !store.pendingTorrents.isEmpty { store.pendingTorrents.removeFirst() } })) { pending in
@@ -429,6 +429,8 @@ struct EmptyLibraryView: View {
         Text("No Transfers")
       } icon: {
         LayeredArrow(size: 64)
+          // Where the first launch's animation ends.
+          .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FirstLaunchIntro.shared.arrowFrame = $0 }
       }
     } description: {
       Text("Drag a torrent file or magnet link here, or add one to get started.")

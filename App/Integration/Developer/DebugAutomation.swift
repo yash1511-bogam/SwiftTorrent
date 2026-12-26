@@ -62,6 +62,8 @@ final class DebugAutomation {
         }
       },
       "open": { router.showMainWindow() },
+      "introskip": { FirstLaunchIntro.shared.skip() },
+      "introleave": { FirstLaunchIntro.shared.leave() },
       "help": { router.openWindow?(id: "help") },
       "about": { NSApp.orderFrontStandardAboutPanel(options: [.version: ""]) },
       "menuopen": {
