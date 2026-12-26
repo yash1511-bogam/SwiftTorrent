@@ -110,7 +110,10 @@ enum SharedCommand: Codable, Sendable, Hashable {
 
 enum SharedCommands {
   /// Darwin notification posted after a command is queued, waking the app immediately.
-  static let notificationName = "app.bitrig.swifttorrent.commands"
+  static let notificationName = "app.bitrig.swirl.commands"
+  /// What it was called up to build 13. macOS keeps a widget of the old version running for a while after
+  /// an update, and its buttons still use this name.
+  static let formerNotificationName = "app.bitrig.swifttorrent.commands"
   private static let fileName = "Commands.json"
 
   static func send(_ command: SharedCommand) {

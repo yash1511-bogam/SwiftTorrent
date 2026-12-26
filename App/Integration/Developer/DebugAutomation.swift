@@ -5,11 +5,11 @@ import MediaKit
 import SwiftUI
 
 /// Debug-only hooks for reviewing the interface from the command line:
-/// `notifyutil -p app.bitrig.swifttorrent.debug.<action>`. Snapshots are written to the
+/// `notifyutil -p app.bitrig.swirl.debug.<action>`. Snapshots are written to the
 /// app's temporary folder. Compiled out of Release builds.
 @MainActor
 final class DebugAutomation {
-  static let prefix = "app.bitrig.swifttorrent.debug."
+  static let prefix = "app.bitrig.swirl.debug."
   private let store: TorrentStore
   private let settings: AppSettings
   private let router: WindowRouter

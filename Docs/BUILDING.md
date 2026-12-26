@@ -50,8 +50,8 @@ Debug builds include a **Developer** menu (Preview Dock Progress) and Darwin-not
 interface review, for example:
 
 ```sh
-notifyutil -p app.bitrig.swifttorrent.debug.samples    # load sample transfers
-notifyutil -p app.bitrig.swifttorrent.debug.snapshot   # write window snapshots to the app's tmp folder
+notifyutil -p app.bitrig.swirl.debug.samples    # load sample transfers
+notifyutil -p app.bitrig.swirl.debug.snapshot   # write window snapshots to the app's tmp folder
 ```
 
 Both are compiled out of Release builds.

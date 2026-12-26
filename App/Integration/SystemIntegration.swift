@@ -149,14 +149,16 @@ final class CommandObserver {
 
   init(handler: @escaping ([SharedCommand]) -> Void) {
     self.handler = handler
-    CFNotificationCenterAddObserver(
-      CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(),
-      { _, observer, _, _, _ in
-        guard let observer else { return }
-        let instance = Unmanaged<CommandObserver>.fromOpaque(observer).takeUnretainedValue()
-        Task { @MainActor in instance.drain() }
-      },
-      SharedCommands.notificationName as CFString, nil, .deliverImmediately)
+    for name in [SharedCommands.notificationName, SharedCommands.formerNotificationName] {
+      CFNotificationCenterAddObserver(
+        CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(),
+        { _, observer, _, _, _ in
+          guard let observer else { return }
+          let instance = Unmanaged<CommandObserver>.fromOpaque(observer).takeUnretainedValue()
+          Task { @MainActor in instance.drain() }
+        },
+        name as CFString, nil, .deliverImmediately)
+    }
   }
 
   func drain() {

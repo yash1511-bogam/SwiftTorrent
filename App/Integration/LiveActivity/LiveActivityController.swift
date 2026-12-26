@@ -19,7 +19,7 @@ protocol TransferActivityPresenting: AnyObject {
 @MainActor
 final class LiveActivityController: TransferActivityPresenting {
   private typealias TransferActivity = Activity<TransferActivityAttributes>
-  private static let logger = Logger(subsystem: "app.bitrig.swifttorrent", category: "LiveActivity")
+  private static let logger = Logger(subsystem: "Swirl", category: "LiveActivity")
   private static let updateInterval: TimeInterval = 3
   /// If the app stops updating (for example after a crash), the activity says it's out of date.
   nonisolated private static let staleInterval: TimeInterval = 60
