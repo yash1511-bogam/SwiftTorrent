@@ -18,30 +18,11 @@ extension CloudProvider {
     }
   }
 
-  var symbol: String {
+  /// The company's own logo. SFTP and FTP belong to no company, so they show a server.
+  var logo: Image {
     switch self {
-    case .backblaze: "flame.fill"
-    case .r2: "cloud.fill"
-    case .s3: "shippingbox.fill"
-    case .azure: "square.stack.3d.up.fill"
-    case .gcs: "hexagon.fill"
-    case .sftp: "lock.fill"
-    case .ftp: "server.rack"
-    case .box: "archivebox.fill"
-    case .oneDrive: "building.2.fill"
-    }
-  }
-
-  var tint: Color {
-    switch self {
-    case .backblaze: .red
-    case .r2: .orange
-    case .s3: .yellow
-    case .azure, .box: .blue
-    case .gcs: .green
-    case .sftp: .indigo
-    case .ftp: .gray
-    case .oneDrive: .cyan
+    case .sftp, .ftp: Image(systemName: "server.rack")
+    default: Image("Cloud-\(rawValue)")
     }
   }
 
@@ -132,18 +113,27 @@ extension FTPSecurity {
   }
 }
 
-/// A service's symbol on its colour.
+/// A service's logo on a white tile, as the companies ask for, which also suits dark windows.
 struct CloudIcon: View {
   let provider: CloudProvider
   var size: CGFloat = 32
 
   var body: some View {
-    Image(systemName: provider.symbol)
-      .font(.system(size: size * 0.46, weight: .semibold))
-      .foregroundStyle(.white)
-      .frame(width: size, height: size)
-      .background(provider.tint.gradient, in: .rect(cornerRadius: size * 0.26))
-      .accessibilityHidden(true)
+    let shape = RoundedRectangle(cornerRadius: size * 0.24)
+    Group {
+      switch provider {
+      case .sftp, .ftp:
+        provider.logo.font(.system(size: size * 0.44, weight: .medium)).foregroundStyle(Color(white: 0.35))
+      default:
+        // Amazon's logo is a tile of its own.
+        provider.logo.resizable().scaledToFit().padding(provider == .s3 ? 0 : size * 0.15)
+      }
+    }
+    .frame(width: size, height: size)
+    .background(.white)
+    .clipShape(shape)
+    .overlay { shape.strokeBorder(.black.opacity(0.12), lineWidth: 0.5) }
+    .accessibilityHidden(true)
   }
 }
 

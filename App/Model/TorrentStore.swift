@@ -497,6 +497,12 @@ final class TorrentStore {
     if settings.downloadCloud?.account == id { settings.downloadCloud = nil }
   }
 
+  /// Shows a connection's details, open for changes.
+  func editConnection(_ id: UUID) {
+    cloud?.openForms.insert(id.uuidString)
+    sidebarSelection = .cloud
+  }
+
   /// A connection has new keys, so transfers that wait or failed with the old ones can go on.
   func connectionChanged(_ id: UUID) {
     let ids = unfinished(in: id).map(\.id)

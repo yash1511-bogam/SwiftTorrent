@@ -46,6 +46,14 @@ public enum CloudField: String, Codable, Sendable, CaseIterable, Identifiable {
     default: false
     }
   }
+
+  /// Part of what signs in, so it isn't shown again once it's saved. The rest only says where files go.
+  public var isCredential: Bool {
+    switch self {
+    case .region, .bucket, .host, .port, .security: false
+    default: true
+    }
+  }
 }
 
 /// How an FTP connection is protected.

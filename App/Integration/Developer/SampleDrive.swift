@@ -5,7 +5,8 @@ import Foundation
 /// A made-up cloud service in memory, for reviewing the interface and testing whole downloads.
 actor SampleDrive: CloudDrive {
   static let account = CloudAccount(
-    id: UUID(uuidString: "00000000-0000-0000-0000-00000000C10D")!, provider: .backblaze, name: "Backblaze B2", values: [.bucket: "home-videos"])
+    id: UUID(uuidString: "00000000-0000-0000-0000-00000000C10D")!, provider: .backblaze, name: "Backblaze B2",
+    values: [.keyID: "SAMPLE-KEY-ID", .secretKey: "SAMPLE-SECRET", .bucket: "home-videos"])
   private var files: [String: Data] = [:]
   private var items: [CloudItem] = [
     CloudItem(path: "Films", isFolder: true), CloudItem(path: "Music", isFolder: true), CloudItem(path: "Linux Images", isFolder: true),

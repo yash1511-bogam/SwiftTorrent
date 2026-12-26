@@ -85,7 +85,6 @@ struct CloudBrowser: View {
   @State private var deleting: [CloudItem] = []
   @State private var isDeleting = false
   @State private var problem: (title: String, message: String)?
-  @State private var editing: CloudAccount?
 
   private var drive: (any CloudDrive)? { cloud.drive(account.id) }
   private var shown: [CloudItem] {
@@ -127,7 +126,6 @@ struct CloudBrowser: View {
     } message: {
       Text(problem?.message ?? "")
     }
-    .sheet(item: $editing) { ConnectionSheet(changing: $0) }
   }
 
   private var header: some View {
@@ -148,7 +146,7 @@ struct CloudBrowser: View {
         .disabled(selection.isEmpty || isDeleting)
         .help("Delete")
       Button("Refresh", systemImage: "arrow.clockwise") { folder.reload(on: drive) }.help("Refresh")
-      ConnectionMenu(account: account) { editing = $0 }
+      ConnectionMenu(account: account)
     }
     .labelStyle(.iconOnly)
     .buttonStyle(.borderless)
@@ -165,7 +163,7 @@ struct CloudBrowser: View {
         Text(text)
       } actions: {
         Button("Try Again") { folder.reload(on: drive) }
-        Button("Edit Connection…") { editing = account }
+        Button("Edit Connection…") { store.editConnection(account.id) }
       }
     } else if shown.isEmpty {
       if folder.isLoading {

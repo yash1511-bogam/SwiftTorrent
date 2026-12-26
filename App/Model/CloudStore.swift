@@ -14,6 +14,9 @@ final class CloudStore {
   /// The folder to show in the browser, for when something else wants to point at it.
   var shownFolder: CloudLocation?
 
+  /// The connections and services whose details are open, by their `id`.
+  var openForms: Set<String> = []
+
   @ObservationIgnored let playback = CloudPlayback()
   @ObservationIgnored private let vault: SecretFile<[CloudAccount]>
   @ObservationIgnored private let drives = CloudDrives()

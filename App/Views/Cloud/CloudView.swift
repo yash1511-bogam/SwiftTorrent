@@ -6,8 +6,6 @@ import TorrentEngine
 struct CloudView: View {
   @Environment(TorrentStore.self) private var store
   @Environment(CloudStore.self) private var cloud
-  @State private var adding: CloudProvider?
-  @State private var editing: CloudAccount?
 
   var body: some View {
     ScrollView {
@@ -22,31 +20,11 @@ struct CloudView: View {
           introduction
         } else {
           section("Connected") {
-            LazyVStack(spacing: 2) { ForEach(cloud.accounts) { ConnectionRow(account: $0, edit: { editing = $0 }) } }
-              .card(cornerRadius: 18, darkOpacity: 0)
+            rows(cloud.accounts) { ConnectionRow(account: $0) }
           }
         }
         section("Add Storage") {
-          LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 12)], spacing: 12) {
-            ForEach(CloudProvider.allCases) { provider in
-              Button { adding = provider } label: {
-                HStack(spacing: 12) {
-                  CloudIcon(provider: provider)
-                  Text(provider.title)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                  Spacer(minLength: 0)
-                  Image(systemName: "plus").foregroundStyle(.secondary).accessibilityHidden(true)
-                }
-                .padding(12)
-                .contentShape(.rect)
-                .card(cornerRadius: 14, darkOpacity: 0.5)
-              }
-              .buttonStyle(.plain)
-              .accessibilityLabel("Add \(provider.title)")
-            }
-          }
+          rows(CloudProvider.allCases) { ProviderRow(provider: $0) }
         }
         Label("Your keys are saved on this Mac only, protected by post-quantum encryption and its Secure Enclave.", systemImage: "lock.shield")
           .font(.callout)
@@ -58,10 +36,16 @@ struct CloudView: View {
       .frame(maxWidth: .infinity)
     }
     .scrollBounceBehavior(.basedOnSize)
-    .sheet(item: $adding) { provider in
-      ConnectionSheet(provider: provider) { store.sidebarSelection = .cloudAccount($0.id) }
+  }
+
+  private func rows<Item: Identifiable>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> some View) -> some View {
+    VStack(spacing: 0) {
+      ForEach(items) { item in
+        if item.id != items.first?.id { Divider().padding(.leading, 58) }
+        row(item)
+      }
     }
-    .sheet(item: $editing) { ConnectionSheet(changing: $0) }
+    .card(cornerRadius: 18, darkOpacity: 0.5)
   }
 
   private var introduction: some View {
@@ -93,36 +77,112 @@ struct CloudView: View {
   }
 }
 
+/// A row that opens to show more below it.
+private struct ExpandingRow<Header: View, Accessory: View, Content: View>: View {
+  @Environment(CloudStore.self) private var cloud
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let id: String
+  let provider: CloudProvider
+  /// What opening it is for.
+  let action: Text
+  @ViewBuilder let header: Header
+  @ViewBuilder let accessory: Accessory
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let isOpen = cloud.openForms.contains(id)
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 12) {
+        Button(action: toggle) {
+          HStack(spacing: 14) {
+            CloudIcon(provider: provider)
+            header
+            Spacer(minLength: 0)
+          }
+          .padding(.vertical, 12)
+          .contentShape(.rect)
+        }
+        .accessibilityLabel(action)
+        .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
+        accessory
+        Button(action: toggle) {
+          Image(systemName: "chevron.down")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .rotationEffect(.degrees(isOpen ? 180 : 0))
+            .frame(width: 24, height: 32)
+            .contentShape(.rect)
+        }
+        .accessibilityHidden(true)
+      }
+      .buttonStyle(.plain)
+      if isOpen {
+        content
+          .padding(.leading, 46)
+          .padding(.trailing, 6)
+          .padding(.top, 4)
+          .padding(.bottom, 16)
+          .transition(.opacity)
+      }
+    }
+    .padding(.horizontal, 12)
+    .clipped()
+  }
+
+  private func toggle() {
+    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+      if cloud.openForms.remove(id) == nil { cloud.openForms.insert(id) }
+    }
+  }
+}
+
+/// A service that can be added. Opening it shows what it needs.
+private struct ProviderRow: View {
+  @Environment(TorrentStore.self) private var store
+  @Environment(CloudStore.self) private var cloud
+  let provider: CloudProvider
+
+  var body: some View {
+    ExpandingRow(id: provider.id, provider: provider, action: Text("Add \(provider.title)")) {
+      Text(provider.title).fontWeight(.medium)
+    } accessory: {
+    } content: {
+      ConnectionForm(provider: provider) {
+        cloud.openForms.remove(provider.id)
+        store.sidebarSelection = .cloudAccount($0.id)
+      }
+    }
+  }
+}
+
 private struct ConnectionRow: View {
   @Environment(TorrentStore.self) private var store
+  @Environment(CloudStore.self) private var cloud
   let account: CloudAccount
-  let edit: (CloudAccount) -> Void
 
   var body: some View {
     let active = store.unfinished(in: account.id).count + (store.media?.unfinished(in: account.id).count ?? 0)
-    HStack(spacing: 14) {
-      CloudIcon(provider: account.provider)
+    ExpandingRow(id: account.id.uuidString, provider: account.provider, action: Text("Edit \(account.name)")) {
       VStack(alignment: .leading, spacing: 2) {
         Text(account.name).fontWeight(.medium)
         Text(active > 0 ? String(localized: "\(active) downloads on their way") : account.detail)
           .font(.callout)
           .foregroundStyle(.secondary)
-          .lineLimit(1)
       }
-      Spacer(minLength: 0)
-      Button("Browse") { store.sidebarSelection = .cloudAccount(account.id) }
-      ConnectionMenu(account: account, edit: edit)
+      .lineLimit(1)
+    } accessory: {
+      Button("Browse") { store.sidebarSelection = .cloudAccount(account.id) }.buttonStyle(.bordered)
+      ConnectionMenu(account: account)
+    } content: {
+      ConnectionForm(changing: account) { _ in cloud.openForms.remove(account.id.uuidString) }
     }
-    .padding(12)
-    .contentShape(.rect)
-    .onTapGesture(count: 2) { store.sidebarSelection = .cloudAccount(account.id) }
   }
 }
 
 extension CloudAccount {
   /// Which part of the service it is, without anything secret.
   var detail: String {
-    let place = [CloudField.bucket, .host, .userEmail].map { self[$0] }.first { !$0.isEmpty }
+    let place = [CloudField.bucket, .host].map { self[$0] }.first { !$0.isEmpty }
     return [name == provider.title ? nil : provider.title, place].compactMap { $0 }.joined(separator: " · ")
   }
 }
@@ -133,14 +193,13 @@ struct ConnectionMenu: View {
   @Environment(AppSettings.self) private var settings
   @Environment(CloudStore.self) private var cloud
   let account: CloudAccount
-  let edit: (CloudAccount) -> Void
   @State private var isRemoving = false
   @State private var problem: String?
 
   var body: some View {
     let active = store.unfinished(in: account.id).count + (store.media?.unfinished(in: account.id).count ?? 0)
     Menu("More", systemImage: "ellipsis.circle") {
-      Button("Edit Connection…", systemImage: "pencil") { edit(account) }
+      Button("Edit Connection…", systemImage: "pencil") { store.editConnection(account.id) }
       Divider()
       Button("Remove Connection…", systemImage: "trash", role: .destructive) { isRemoving = true }
     }

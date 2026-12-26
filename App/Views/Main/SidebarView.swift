@@ -33,7 +33,7 @@ struct SidebarPanel: View {
             Label("Connections", systemImage: "externaldrive.badge.icloud")
               .tag(SidebarItem.cloud)
             ForEach(cloud.accounts) { account in
-              Label(account.name, systemImage: account.provider.symbol)
+              Label { Text(account.name) } icon: { CloudIcon(provider: account.provider, size: 18) }
                 .lineLimit(1)
                 .badge(store.unfinished(in: account.id).count + media.unfinished(in: account.id).count)
                 .tag(SidebarItem.cloudAccount(account.id))

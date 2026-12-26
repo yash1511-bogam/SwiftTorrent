@@ -48,6 +48,13 @@ struct SecretFileTests {
     }
   }
 
+  @Test func hidesEverythingThatSignsIn() {
+    let shown: Set<CloudField> = [.region, .bucket, .host, .port, .security]
+    for field in CloudField.allCases { #expect(field.isCredential == !shown.contains(field)) }
+    // Whatever is hidden while it's typed also stays hidden afterwards.
+    #expect(CloudField.allCases.allSatisfy { !$0.isSecret || $0.isCredential })
+  }
+
   @Test func protectsAccounts() throws { try check(SoftwareKeys()) }
   @Test(.enabled(if: SecureEnclave.isAvailable)) func protectsAccountsWithTheSecureEnclave() throws { try check(EnclaveKeys()) }
 }

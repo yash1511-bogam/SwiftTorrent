@@ -174,11 +174,14 @@ app.
   own. Services that need a sign-in page aren't supported.
 - **Keys** — connections are only ever written to disk in a `SecretFile`: ML-KEM-1024 with the private key
   in the Secure Enclave, and AES-256-GCM. There's no fallback to anything weaker.
+  Fields that are part of signing in (`CloudField.isCredential`) are never shown again after connecting.
 - **Writing** — a `CloudWriter` takes a file while it's still being made. `PartWriter` sends parts side by
   side, tries again after errors and remembers which ones arrived.
 - **Web downloads** — `MediaPipeline` passes yt-dlp's output through FFmpeg straight to a writer with pipes.
 - **Playing** — `CloudPlayback` serves a file to a player on this Mac in 2 MB chunks with read-ahead.
   Fragmented MP4s, which streaming produces, get an HLS playlist made from the index at their end.
+- **Logos** — `Assets.xcassets/Cloud-*` holds each company's own artwork, from its website or icon package,
+  only placed on a square. They're trademarks of their owners, so don't recolour or redraw them.
 - **Tests** — the web services are simulated in the test process, and SFTP uses macOS's `sftp-server`
   without a network. `CLOUD_TEST_PUBLIC=1 swift test --filter PublicServerTests` also signs in to a public
   FTP and SFTP test server.

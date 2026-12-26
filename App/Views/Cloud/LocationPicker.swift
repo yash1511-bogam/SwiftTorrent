@@ -20,7 +20,9 @@ struct LocationMenu<Label: View>: View {
       }
       if !cloud.accounts.isEmpty {
         Section("In the Cloud") {
-          ForEach(cloud.accounts) { account in Button("\(account.name)…", systemImage: account.provider.symbol) { choosing = account } }
+          ForEach(cloud.accounts) { account in
+            Button { choosing = account } label: { SwiftUI.Label { Text("\(account.name)…") } icon: { account.provider.logo } }
+          }
         }
       }
     } label: {
@@ -42,7 +44,8 @@ struct LocationLabel: View {
   var body: some View {
     switch location {
     case .folder(let url): Label(FileManager.default.displayName(atPath: url.path), systemImage: "folder")
-    case .cloud(let place): Label(cloud.title(of: place), systemImage: cloud.account(place.account)?.provider.symbol ?? "exclamationmark.icloud")
+    case .cloud(let place):
+      Label { Text(cloud.title(of: place)) } icon: { cloud.account(place.account)?.provider.logo ?? Image(systemName: "exclamationmark.icloud") }
     }
   }
 }

@@ -88,13 +88,20 @@ final class DebugAutomation {
           media.add("https://www.youtube.com/watch?v=jNQXAC9IVRw", info: info, options: MediaOptions(), location: settings.downloadLocation)
         }
       },
+      "cloudforms1": { store.cloud?.openForms = ["backblaze", "s3"] },
+      "cloudforms2": { store.cloud?.openForms = ["azure", "sftp"] },
+      "cloudforms3": { store.cloud?.openForms = ["ftp", "box", "oneDrive"] },
+      "cloudedit": {
+        store.cloud?.openForms = []
+        store.editConnection(SampleDrive.account.id)
+      },
       "cloudsheets": {
         guard let cloud = store.cloud else { return }
-        for provider in [CloudProvider.s3, .sftp, .ftp, .oneDrive] {
-          let window = NSWindow(contentViewController: NSHostingController(rootView: ConnectionSheet(provider: provider).environment(cloud).environment(store)))
-          window.title = "sheet-\(provider.rawValue)"
-          window.orderFront(nil)
-        }
+        cloud.openForms = Set(CloudProvider.allCases.map(\.id))
+        let forms = NSWindow(contentViewController: NSHostingController(
+          rootView: CloudView().environment(cloud).environment(store).environment(settings).frame(width: 800, height: 3300)))
+        forms.title = "sheet-forms"
+        forms.orderFront(nil)
         let picker = CloudFolderPicker(account: SampleDrive.account, start: "") { _ in }
         let window = NSWindow(contentViewController: NSHostingController(rootView: picker.environment(cloud)))
         window.title = "sheet-folder"
