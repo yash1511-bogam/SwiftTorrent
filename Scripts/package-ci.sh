@@ -17,6 +17,9 @@ root=$(cd "$(dirname "$0")/.." && pwd -P)
 output="${2:-$root/build/ci/output}"
 work="$root/build/ci"
 products="$work/derived/Build/Products/Release"
+# What people see: 0.17, 0.18 and so on, one higher for every release. Updates go by the build number, which
+# has to keep rising, so the first part can change at any time.
+version="0.$number"
 rm -rf "$work/staging" "$output"
 mkdir -p "$output"
 
@@ -31,7 +34,7 @@ xcodebuild build \
   -derivedDataPath "$work/derived" \
   -clonedSourcePackagesDirPath "$root/build/packages" \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-  CURRENT_PROJECT_VERSION="$number" \
+  CURRENT_PROJECT_VERSION="$number" MARKETING_VERSION="$version" \
   COMPILATION_CACHE_ENABLE_CACHING=YES \
   COMPILATION_CACHE_CAS_PATH="$root/build/cache" \
   COMPILATION_CACHE_LIMIT_SIZE=1G \
@@ -57,9 +60,9 @@ codesign --verify --deep --strict "$app"
 tools="$service/Contents/Resources/Tools"
 echo "  yt-dlp $("$tools/yt-dlp/yt-dlp_macos" --version), $("$tools/ffmpeg" -version | head -1 | cut -d' ' -f1-3)"
 
-version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+[ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version" ]
 [ "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$number" ]
-name="Swirl-$version-$number-arm64.dmg"
+name="Swirl-$version-arm64.dmg"
 
 echo "▸ Creating ${name}…"
 "$root/Scripts/make-dmg.sh" "$app" "$output/$name"
@@ -76,7 +79,7 @@ if [ -n "$key" ] && [ -n "${SPARKLE_PRIVATE_KEY:-}" ]; then
   if [ -n "${RELEASE_NOTES:-}" ]; then printf '%s\n' "$RELEASE_NOTES" > "$updates/${name%.dmg}.md"; fi
   printf '%s' "$SPARKLE_PRIVATE_KEY" | "$root/build/packages/artifacts/sparkle/Sparkle/bin/generate_appcast" \
     --ed-key-file - --embed-release-notes --maximum-deltas 0 \
-    --download-url-prefix "${feed%latest/download/*}download/v$version-build.$number/" "$updates"
+    --download-url-prefix "${feed%latest/download/*}download/v$version/" "$updates"
   # With a key that doesn't belong to the app's public key, the feed has no signature, and no copy would accept it.
   grep -q 'sparkle:edSignature="[^"]' "$updates/appcast.xml" || { echo "✗ The private key doesn't match UPDATE_PUBLIC_KEY." >&2; exit 1; }
   grep -q "<sparkle:version>$number</sparkle:version>" "$updates/appcast.xml"

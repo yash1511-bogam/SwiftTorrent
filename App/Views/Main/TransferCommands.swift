@@ -14,6 +14,10 @@ struct TransferCommands: Commands {
     let hasSelection = !selection.isEmpty
     let chosen = store.selectedTorrents
 
+    CommandGroup(replacing: .appInfo) {
+      // The standard window, without the build number it adds after the version.
+      Button("About Swirl", systemImage: "info.circle") { NSApp.orderFrontStandardAboutPanel(options: [.version: ""]) }
+    }
     CommandGroup(after: .appInfo) {
       Button("Check for Updates…") { updates.checkForUpdates() }
         .disabled(updates.isChecking)

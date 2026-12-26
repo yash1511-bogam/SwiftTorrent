@@ -1,26 +1,27 @@
 import Foundation
 
-/// A published version of Swirl. Automatic builds share a version and differ in build number.
+/// A published version of Swirl.
 struct AppRelease: Equatable, Sendable {
   var version: String
+  /// What tells which of two is newer, or 0 for a release made by hand, which only has a version.
   var build: Int
   /// The disk image, or the release's page if it has none.
   var download: URL
 
-  /// Reads a tag such as "v1.2-build.34", or "v1.2" for a release made by hand.
+  /// Reads a tag such as "v0.17", whose second part is the build number. Up to build 16 they were like
+  /// "v1.0-build.16".
   init?(tag: String, download: URL) {
     guard let match = tag.wholeMatch(of: /v?(\d+(?:\.\d+)*)(?:-build\.(\d+))?/) else { return nil }
     version = String(match.1)
-    build = match.2.flatMap { Int($0) } ?? 0
+    let parts = version.split(separator: ".")
+    build = match.2.flatMap { Int($0) } ?? (parts.count == 2 && parts[0] == "0" ? Int(parts[1]) ?? 0 : 0)
     self.download = download
   }
 
+  /// The build number decides, because the version went from 1.0 down to 0.17.
   func isNewer(than version: String, build: Int) -> Bool {
-    switch self.version.compare(version, options: .numeric) {
-    case .orderedDescending: true
-    case .orderedAscending: false
-    case .orderedSame: self.build > build
-    }
+    if self.build > 0, build > 0 { return self.build > build }
+    return self.version.compare(version, options: .numeric) == .orderedDescending
   }
 }
 

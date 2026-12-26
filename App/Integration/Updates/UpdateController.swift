@@ -126,14 +126,14 @@ final class UpdateController: NSObject {
       UserDefaults.standard.set(lastCheck, forKey: Self.lastCheckKey)
       let installed = installed
       if release.isNewer(than: installed.version, build: installed.build) {
-        available = AvailableUpdate(version: Self.name(release.version, release.build), download: release.download)
+        available = AvailableUpdate(version: release.version, download: release.download)
         if isAsked { await offer(release) }
       } else {
         available = nil
         if isAsked {
           await show(
             String(localized: "You’re Up to Date"),
-            String(localized: "Swirl \(Self.name(installed.version, installed.build)) is the latest version."))
+            String(localized: "Swirl \(installed.version) is the latest version."))
         }
       }
     case .failure(let error):
@@ -153,14 +153,11 @@ final class UpdateController: NSObject {
   private func offer(_ release: AppRelease) async {
     let installed = installed
     let accepted = await show(
-      String(localized: "Swirl \(Self.name(release.version, release.build)) Is Available"),
-      String(localized: "You have \(Self.name(installed.version, installed.build)). Download the new version, open it, and drag Swirl into Applications to replace this one. Your transfers and settings stay as they are."),
+      String(localized: "Swirl \(release.version) Is Available"),
+      String(localized: "You have \(installed.version). Download the new version, open it, and drag Swirl into Applications to replace this one. Your transfers and settings stay as they are."),
       buttons: [String(localized: "Download Update"), String(localized: "Later")])
     if accepted { NSWorkspace.shared.open(release.download) }
   }
-
-  /// "1.0 (6)", like in the About window.
-  static func name(_ version: String, _ build: Int) -> String { build > 0 ? "\(version) (\(build))" : version }
 
   /// Shows an alert and returns whether its first button was chosen.
   @discardableResult
@@ -244,13 +241,8 @@ private final class UpdateProgressPanel {
 private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrency SPUStandardUserDriverDelegate {
   weak var owner: UpdateController?
 
-  /// Automatic builds share a version, so the build number tells them apart.
-  private static func name(_ item: SUAppcastItem) -> String {
-    MainActor.assumeIsolated { UpdateController.name(item.displayVersionString, Int(item.versionString) ?? 0) }
-  }
-
   func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-    owner?.found(version: Self.name(item))
+    owner?.found(version: item.displayVersionString)
   }
 
   func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) { owner?.clear() }
@@ -266,7 +258,7 @@ private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrenc
     _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
     immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
   ) -> Bool {
-    owner?.readyToInstall(version: Self.name(item), install: immediateInstallHandler)
+    owner?.readyToInstall(version: item.displayVersionString, install: immediateInstallHandler)
     return true
   }
 

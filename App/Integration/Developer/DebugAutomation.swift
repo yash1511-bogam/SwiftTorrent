@@ -63,7 +63,7 @@ final class DebugAutomation {
       },
       "open": { router.showMainWindow() },
       "help": { router.openWindow?(id: "help") },
-      "about": { NSApp.orderFrontStandardAboutPanel(nil) },
+      "about": { NSApp.orderFrontStandardAboutPanel(options: [.version: ""]) },
       "menuopen": {
         var log: [String] = []
         if let windowMenu = NSApp.windowsMenu {

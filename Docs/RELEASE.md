@@ -44,7 +44,7 @@ Swirl updates itself with [Sparkle](https://sparkle-project.org). It reads `appc
 newest GitHub release, checks the download against a public key built into the app, installs it and opens
 again. Every push to `main` publishes such a release (see Automatic builds).
 
-Without a public key in the project, Check for Updates only compares version and build number with the
+Without a public key in the project, Check for Updates only compares the build number with the
 releases of `UPDATE_GITHUB_REPOSITORY`, and opens the newest disk image in the browser. Builds 5 to 8 were
 made that way, so people who have one of them install the next version by hand once.
 
@@ -63,7 +63,7 @@ secret `SPARKLE_PRIVATE_KEY`, and sets `UPDATE_PUBLIC_KEY` in the build settings
 1. Raise `MARKETING_VERSION` (what people see) and `CURRENT_PROJECT_VERSION` (what Sparkle compares)
    for both targets. An update whose build number isn't higher is ignored.
 2. Run `Scripts/package-release.sh`.
-3. Create a GitHub release tagged `v<version>`, for example `v1.1`, and attach
+3. Create a GitHub release tagged `v<version>`, for example `v0.20`, and attach
    `build/release/updates/Swirl.dmg` and `build/release/updates/appcast.xml`. Don't mark it as
    a pre-release: the app only looks at the latest full release.
 
@@ -77,8 +77,9 @@ the links to their source code. Before a release, check for a newer yt-dlp.
 
 ### Automatic builds
 Every push to `main` runs `.github/workflows/build.yml` on an Apple silicon Mac: it runs the tests,
-builds with `Scripts/package-ci.sh` and adds a disk image to Releases, named after the version and the
-run's number. These builds are for Apple silicon only and aren't notarized, so macOS asks people to
+builds with `Scripts/package-ci.sh` and adds a disk image to Releases. Each run raises the version by one:
+run 17 is 0.17, run 18 is 0.18. To change the first part, edit `version` in `Scripts/package-ci.sh`, and the
+way `ReleaseChecker` reads tags. These builds are for Apple silicon only and aren't notarized, so macOS asks people to
 allow them in System Settings › Privacy & Security. That's only needed the first time: updates that the app
 installs itself open right away.
 
