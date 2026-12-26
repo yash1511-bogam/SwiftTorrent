@@ -10,14 +10,17 @@ struct TransfersEntry: TimelineEntry {
 /// Reads the snapshot the app shares. The widget never runs the torrent engine.
 struct TransfersProvider: TimelineProvider {
   func placeholder(in context: Context) -> TransfersEntry {
-    TransfersEntry(date: .now, state: .preview)
+    WidgetProcess.endIfReplaced()
+    return TransfersEntry(date: .now, state: .preview)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TransfersEntry) -> Void) {
+    WidgetProcess.endIfReplaced()
     completion(TransfersEntry(date: .now, state: context.isPreview ? (SharedTransferState.read() ?? .preview) : SharedTransferState.read()))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TransfersEntry>) -> Void) {
+    WidgetProcess.endIfReplaced()
     let state = SharedTransferState.read()
     // The app reloads timelines when transfers change; this is only a fallback refresh.
     let active = (state?.activeCount ?? 0) > 0 && state?.appIsRunning == true

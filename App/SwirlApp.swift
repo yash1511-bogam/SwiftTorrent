@@ -186,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       guard let self, self.settings.notifyOnErrors else { return }
       self.notifier.post(title: String(localized: "“\(item.title)” Stopped"), body: message, mediaID: item.id, sound: false)
     }
+    widgets.appDidLaunch()
     store.start()
     feeds.start()
     media.start()

@@ -128,6 +128,16 @@ final class WidgetBridge {
     }
   }
 
+  /// Ends a widget process left over from before an update, then has the new one draw every widget again.
+  func appDidLaunch() {
+    WidgetProcess.announceLaunch()
+    Task {
+      try? await Task.sleep(for: .seconds(2))
+      WidgetCenter.shared.reloadAllTimelines()
+      ControlCenter.shared.reloadAllControls()
+    }
+  }
+
   func appWillTerminate() {
     SharedTransferState.modify { state in
       state.appIsRunning = false
