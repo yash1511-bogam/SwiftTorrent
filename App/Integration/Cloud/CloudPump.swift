@@ -17,7 +17,7 @@ enum CloudPump {
   }
 
   /// Waiting for a program holds up a thread, so it isn't one of the few that Swift's tasks share.
-  private static let queue = DispatchQueue(label: "SwiftTorrent.cloud-pump", qos: .utility, attributes: .concurrent)
+  private static let queue = DispatchQueue(label: "Swirl.cloud-pump", qos: .utility, attributes: .concurrent)
 
   private static func read(_ descriptor: Int32) async throws -> Data {
     try await withCheckedThrowingContinuation { continuation in

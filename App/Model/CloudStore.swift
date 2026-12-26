@@ -21,7 +21,7 @@ final class CloudStore {
   @ObservationIgnored private let vault: SecretFile<[CloudAccount]>
   @ObservationIgnored private let drives = CloudDrives()
   @ObservationIgnored private var loading: Task<Void, Never>?
-  private static let logger = Logger(subsystem: "SwiftTorrent", category: "Cloud")
+  private static let logger = Logger(subsystem: "Swirl", category: "Cloud")
 
   init(url: URL) { vault = SecretFile(url: url) }
 

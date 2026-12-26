@@ -105,7 +105,7 @@ struct MenuBarPopoverView: View {
       Divider()
 
       HStack {
-        Button("Open SwiftTorrent") {
+        Button("Open Swirl") {
           router.showMainWindow()
           close()
         }

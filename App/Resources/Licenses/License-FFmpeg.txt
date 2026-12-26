@@ -1,12 +1,12 @@
 FFmpeg 9.1
 https://ffmpeg.org
 
-SwiftTorrent includes an unmodified copy of FFmpeg, covered by the GNU Lesser General Public License,
+Swirl includes an unmodified copy of FFmpeg, covered by the GNU Lesser General Public License,
 version 3 or later. It runs as a separate program. This software uses code of FFmpeg and of the
 libraries below, which are included in it.
 
 Source code:   https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
-Build script:  Scripts/build-ffmpeg.sh in SwiftTorrent's source code, with the exact versions, download
+Build script:  Scripts/build-ffmpeg.sh in Swirl's source code, with the exact versions, download
                addresses and options, so anyone can build it again or change it
 
     LAME 4.0           LGPL     https://lame.sourceforge.io

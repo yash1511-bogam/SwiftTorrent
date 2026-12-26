@@ -1,4 +1,4 @@
-# Tests SwiftTorrent, builds it for Apple silicon and publishes it under Releases, for every push to
+# Tests Swirl, builds it for Apple silicon and publishes it under Releases, for every push to
 # main. Intel Macs aren't supported: the project only builds arm64, and the packaging script fails if
 # any Intel code is left.
 #
@@ -83,7 +83,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/packages
-          key: packages-${{ steps.xcode.outputs.build }}-${{ hashFiles('SwiftTorrent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: packages-${{ steps.xcode.outputs.build }}-${{ hashFiles('Swirl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       # Every run saves its own copy, and the next one starts from the newest.
       - name: Restore compiled code
@@ -148,4 +148,4 @@ jobs:
           # Installed copies read appcast.xml from the latest release, and update themselves from it.
           gh release create "v$version-build.$GITHUB_RUN_NUMBER" ./*.dmg ./*.sha256 ./appcast.xml \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "SwiftTorrent $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest
+            --title "Swirl $version (build $GITHUB_RUN_NUMBER)" --notes-file notes.md --latest

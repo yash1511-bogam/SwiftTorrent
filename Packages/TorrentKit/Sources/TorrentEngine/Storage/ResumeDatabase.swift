@@ -51,7 +51,7 @@ struct StoredTorrent: Sendable {
 /// The torrent library, stored in SQLite inside Application Support.
 actor ResumeDatabase {
   private var db: OpaquePointer?
-  private let logger = Logger(subsystem: "SwiftTorrent", category: "Database")
+  private let logger = Logger(subsystem: "Swirl", category: "Database")
   private let encoder = JSONEncoder()
   private let decoder = JSONDecoder()
 

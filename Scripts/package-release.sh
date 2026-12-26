@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Archives, signs, notarizes and packages SwiftTorrent as a disk image for distribution
+# Archives, signs, notarizes and packages Swirl as a disk image for distribution
 # outside the Mac App Store, and writes the update feed for Sparkle. It publishes nothing.
 # See Docs/RELEASE.md before running.
 #
@@ -14,18 +14,18 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 build="$root/build/release"
-archive="$build/SwiftTorrent.xcarchive"
+archive="$build/Swirl.xcarchive"
 export_dir="$build/export"
 updates="$build/updates"
-dmg="$updates/SwiftTorrent.dmg"
+dmg="$updates/Swirl.dmg"
 packages="$root/build/packages"
 rm -rf "$build"
 mkdir -p "$updates"
 
 echo "▸ Archiving (arm64, Release)…"
 xcodebuild archive \
-  -project "$root/SwiftTorrent.xcodeproj" \
-  -scheme SwiftTorrent \
+  -project "$root/Swirl.xcodeproj" \
+  -scheme Swirl \
   -configuration Release \
   -destination "generic/platform=macOS" \
   -archivePath "$archive" \
@@ -36,7 +36,7 @@ xcodebuild archive \
   CODE_SIGN_IDENTITY="Developer ID Application"
 
 echo "▸ Removing Intel code from embedded frameworks…"
-"$root/Scripts/thin-arm64.sh" "$archive/Products/Applications/SwiftTorrent.app"
+"$root/Scripts/thin-arm64.sh" "$archive/Products/Applications/Swirl.app"
 
 cat > "$build/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -53,7 +53,7 @@ PLIST
 echo "▸ Exporting with Developer ID…"
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$export_dir" \
   -exportOptionsPlist "$build/ExportOptions.plist"
-app="$export_dir/SwiftTorrent.app"
+app="$export_dir/Swirl.app"
 
 echo "▸ Verifying architecture…"
 "$root/Scripts/verify-arm64.sh" "$app"

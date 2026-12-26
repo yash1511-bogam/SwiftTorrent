@@ -9,13 +9,13 @@ final class LocalPeerDiscovery: Sendable {
 
   private let socket: UDPSocket
   private let cookie: String
-  private let logger = Logger(subsystem: "SwiftTorrent", category: "LPD")
+  private let logger = Logger(subsystem: "Swirl", category: "LPD")
 
   /// - Parameter onPeer: Called with an info hash (20 bytes) and the announcing peer.
   init(onPeer: @escaping @Sendable (Data, PeerAddress) -> Void) throws {
     let cookie = Data.random(count: 6).hexString
     self.cookie = cookie
-    socket = try UDPSocket(port: Self.port, reuse: true, queue: DispatchQueue(label: "SwiftTorrent.lpd")) { data, from in
+    socket = try UDPSocket(port: Self.port, reuse: true, queue: DispatchQueue(label: "Swirl.lpd")) { data, from in
       guard data.count < 2048, let text = String(data: data, encoding: .utf8), text.hasPrefix("BT-SEARCH") else { return }
       var port: UInt16?
       var hashes: [Data] = []

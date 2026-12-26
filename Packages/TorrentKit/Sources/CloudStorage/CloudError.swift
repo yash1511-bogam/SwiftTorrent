@@ -77,7 +77,7 @@ extension CloudError: LocalizedError {
       String(localized: "Backblaze’s master key can’t be used here. Create an application key for your bucket and use that instead.")
     case .accessDenied:
       String(localized: "These credentials don’t have permission to do this. Change their permissions in your account’s settings.")
-    case .readOnly: String(localized: "These credentials can see files but can’t save any. SwiftTorrent needs permission to read and write.")
+    case .readOnly: String(localized: "These credentials can see files but can’t save any. Swirl needs permission to read and write.")
     case .bucketNotFound(let name): String(localized: "There’s no bucket or container named “\(name)” in this account.")
     case .userNotFound(let name): String(localized: "“\(name)” doesn’t have a OneDrive in this organization.")
     case .wrongRegion(let region?): String(localized: "This bucket is in another region. Change the region to “\(region)”.")

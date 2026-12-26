@@ -10,7 +10,7 @@ struct TransferActivityWidget: Widget {
     ActivityConfiguration(for: TransferActivityAttributes.self) { context in
       TransferActivityDetails(state: context.state, isStale: context.isStale)
         .padding(14)
-        .widgetURL(URL(string: "swifttorrent://open"))
+        .widgetURL(URL(string: "swirl://open"))
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.bottom) {
@@ -23,7 +23,7 @@ struct TransferActivityWidget: Widget {
       } minimal: {
         TransferActivityIcon(progress: context.state.progress)
       }
-      .widgetURL(URL(string: "swifttorrent://open"))
+      .widgetURL(URL(string: "swirl://open"))
     }
   }
 }
@@ -35,7 +35,7 @@ struct TransferActivityIcon: View {
   var body: some View {
     FillingAppIcon(progress: progress, size: 18)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("SwiftTorrent transfer progress")
+      .accessibilityLabel("Swirl transfer progress")
       .accessibilityValue(progress.map { Format.percent($0) } ?? String(localized: "Preparing"))
   }
 }
@@ -87,7 +87,7 @@ struct TransferActivityDetails: View {
   }
 
   private var subtitle: String {
-    if isStale { return String(localized: "Open SwiftTorrent to update") }
+    if isStale { return String(localized: "Open Swirl to update") }
     var parts: [String] = []
     if let progress = state.progress, state.count > 1 { parts.append(Format.percent(progress)) }
     if state.isUploading {

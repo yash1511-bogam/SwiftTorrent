@@ -6,7 +6,7 @@ import Testing
 @Suite("Loopback transfers", .serialized, .timeLimit(.minutes(2)))
 struct LoopbackTransferTests {
   struct Workspace {
-    let root = FileManager.default.temporaryDirectory.appending(path: "SwiftTorrentE2E-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appending(path: "SwirlE2E-\(UUID().uuidString)")
     var seedDirectory: URL { root.appending(path: "seed") }
     var leechDirectory: URL { root.appending(path: "leech") }
 

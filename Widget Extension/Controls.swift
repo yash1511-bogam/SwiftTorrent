@@ -14,7 +14,7 @@ struct AlternativeSpeedsControl: ControlWidget {
       .tint(.accentColor)
     }
     .displayName("Alternative Speeds")
-    .description("Switch SwiftTorrent to its alternative speed limits.")
+    .description("Switch Swirl to its alternative speed limits.")
   }
 
   struct Provider: ControlValueProvider {
@@ -34,6 +34,6 @@ struct PauseAllControl: ControlWidget {
       }
     }
     .displayName("Pause All Transfers")
-    .description("Pause everything SwiftTorrent is transferring.")
+    .description("Pause everything Swirl is transferring.")
   }
 }

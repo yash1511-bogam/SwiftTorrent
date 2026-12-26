@@ -31,7 +31,7 @@ public final class MediaServiceListener: NSObject, NSXPCListenerDelegate {
   private let runner: MediaRunner
 
   public override init() {
-    let name = Bundle.main.bundleIdentifier ?? "SwiftTorrent.MediaService"
+    let name = Bundle.main.bundleIdentifier ?? "Swirl.MediaService"
     runner = MediaRunner(
       folder: URL.applicationSupportDirectory.appending(path: name),
       tools: Bundle.main.resourceURL?.appending(path: "Tools") ?? Bundle.main.bundleURL)

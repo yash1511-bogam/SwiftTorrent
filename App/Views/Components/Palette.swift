@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Semantic colours, all drawn from the system palette so SwiftTorrent follows the accent
+/// Semantic colours, all drawn from the system palette so Swirl follows the accent
 /// colour chosen in System Settings and adapts to light, dark and increased-contrast modes.
 extension Color {
   /// Downloads and primary progress follow the person's accent colour.
@@ -16,7 +16,7 @@ extension NSColor {
   /// The window canvas: neutral near-black in Dark Mode and a soft cool grey in Light Mode, where
   /// the white panels and cards on top of it stand out. Pure black or white when Increase Contrast
   /// is on. Unlike the standard window background, it isn't tinted by the desktop picture.
-  static let canvas = NSColor(name: "SwiftTorrentCanvas") { appearance in
+  static let canvas = NSColor(name: "SwirlCanvas") { appearance in
     switch appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua]) {
     case .accessibilityHighContrastDarkAqua: .black
     case .darkAqua: NSColor(srgbRed: 0.067, green: 0.067, blue: 0.071, alpha: 1)

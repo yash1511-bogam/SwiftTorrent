@@ -70,7 +70,7 @@ struct HTTPTrackerClient: TrackerClient {
     configuration.timeoutIntervalForRequest = 30
     configuration.timeoutIntervalForResource = 45
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-    configuration.httpAdditionalHeaders = ["User-Agent": "SwiftTorrent/1.0", "Accept-Encoding": "gzip"]
+    configuration.httpAdditionalHeaders = ["User-Agent": "Swirl/1.0", "Accept-Encoding": "gzip"]
     configuration.httpMaximumConnectionsPerHost = 4
     configuration.waitsForConnectivity = false
     return URLSession(configuration: configuration)
@@ -163,7 +163,7 @@ final class UDPTrackerClient: TrackerClient {
     let connection = NWConnection(
       host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: .udp)
     let mailbox = DatagramMailbox()
-    connection.start(queue: DispatchQueue(label: "SwiftTorrent.udp-tracker"))
+    connection.start(queue: DispatchQueue(label: "Swirl.udp-tracker"))
     Self.pump(connection, into: mailbox)
     defer {
       connection.cancel()

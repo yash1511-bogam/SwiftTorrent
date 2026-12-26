@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The open-source projects inside SwiftTorrent, with their licences.
+/// The open-source projects inside Swirl, with their licences.
 struct OpenSourceSettings: View {
   private static let projects = [
     OpenSourceProject(
@@ -13,7 +13,7 @@ struct OpenSourceSettings: View {
       name: "QuickJS-ng", purpose: "Runs the scripts some sites need", license: "MIT", symbol: "curlybraces",
       website: "https://github.com/quickjs-ng/quickjs", file: "License-QuickJS"),
     OpenSourceProject(
-      name: "Sparkle", purpose: "Installs updates to SwiftTorrent", license: "MIT", symbol: "sparkles",
+      name: "Sparkle", purpose: "Installs updates to Swirl", license: "MIT", symbol: "sparkles",
       website: "https://sparkle-project.org", file: "License-Sparkle"),
   ]
 
@@ -26,7 +26,7 @@ struct OpenSourceSettings: View {
           OpenSourceRow(project: project) { shown = project }
         }
       } header: {
-        Text("SwiftTorrent is built with these open-source projects.")
+        Text("Swirl is built with these open-source projects.")
           .font(.body)
           .foregroundStyle(.secondary)
       } footer: {

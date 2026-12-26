@@ -175,7 +175,7 @@ struct Handshake: Sendable, Equatable {
 
 /// Our peer ID and human-readable names for other clients' peer IDs.
 enum PeerIdentity {
-  static let clientVersion = "SwiftTorrent 1.0"
+  static let clientVersion = "Swirl 1.0"
 
   /// Azureus-style ID: "-ST1000-" followed by 12 random characters.
   static func generate() -> Data {
@@ -187,7 +187,7 @@ enum PeerIdentity {
 
   private static let clients: [String: String] = [
     "qB": "qBittorrent", "TR": "Transmission", "UT": "µTorrent", "UM": "µTorrent Mac", "lt": "libtorrent",
-    "LT": "libTorrent", "DE": "Deluge", "AZ": "Vuze", "BT": "BitTorrent", "BI": "BiglyBT", "ST": "SwiftTorrent",
+    "LT": "libTorrent", "DE": "Deluge", "AZ": "Vuze", "BT": "BitTorrent", "BI": "BiglyBT", "ST": "Swirl",
     "KT": "KTorrent", "FD": "Free Download Manager", "WW": "WebTorrent", "WD": "WebTorrent Desktop",
     "XL": "Xunlei", "SD": "Thunder", "TX": "Tixati", "PI": "PicoTorrent", "AG": "Ares", "FW": "FrostWire",
     "LW": "LimeWire", "MG": "MediaGet", "RT": "rTorrent", "BW": "BitWombat", "TT": "TuoTu", "QD": "QQDownload",

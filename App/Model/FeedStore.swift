@@ -36,7 +36,7 @@ final class FeedStore {
   @ObservationIgnored private let store: TorrentStore
   @ObservationIgnored private let storageURL: URL
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
-  @ObservationIgnored private let logger = Logger(subsystem: "SwiftTorrent", category: "Feeds")
+  @ObservationIgnored private let logger = Logger(subsystem: "Swirl", category: "Feeds")
 
   private struct Archive: Codable {
     var feeds: [Feed]

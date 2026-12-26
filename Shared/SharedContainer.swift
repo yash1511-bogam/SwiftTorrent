@@ -1,6 +1,6 @@
 import Foundation
 
-/// The App Group shared by SwiftTorrent and its widget extension.
+/// The App Group shared by Swirl and its widget extension.
 enum AppGroup {
   static let id = "group.app.bitrig.new.4a9493cd-a8ca-4a1b-bc9c-1b0f0facd177"
 

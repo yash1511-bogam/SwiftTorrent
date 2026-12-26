@@ -68,7 +68,7 @@ final class DebugAutomation {
           for (index, item) in windowMenu.items.enumerated() {
             log.append("\(index): \(item.title) action=\(item.action.map(NSStringFromSelector) ?? "-")")
           }
-          if let item = windowMenu.items.first(where: { $0.title == "SwiftTorrent" }) {
+          if let item = windowMenu.items.first(where: { $0.title == "Swirl" }) {
             windowMenu.performActionForItem(at: windowMenu.index(of: item))
             log.append("performed")
           }

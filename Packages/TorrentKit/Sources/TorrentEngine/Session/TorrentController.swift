@@ -117,7 +117,7 @@ actor TorrentController {
     self.infoHashes = infoHashes
     self.resume = resume
     self.environment = environment
-    logger = Logger(subsystem: "SwiftTorrent", category: "Torrent")
+    logger = Logger(subsystem: "Swirl", category: "Torrent")
     var tiers = resume.trackers
     if tiers.isEmpty {
       tiers = metainfo?.trackerTiers ?? magnet.map { $0.trackers.map { [$0] } } ?? []

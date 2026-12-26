@@ -4,7 +4,7 @@
 # takes a few minutes, and the result is kept in Vendor/FFmpeg.
 #
 # Every decoder, demuxer and network protocol FFmpeg has is included, so whatever a site sends can be
-# read. Left out are the encoders, output formats and filters SwiftTorrent can't reach. TLS, XML,
+# read. Left out are the encoders, output formats and filters Swirl can't reach. TLS, XML,
 # hardware video and AAC come from macOS itself.
 set -euo pipefail
 

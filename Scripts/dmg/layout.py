@@ -1,4 +1,4 @@
-"""Arranges the window people see when they open the disk image: SwiftTorrent on the left, an arrow, and
+"""Arranges the window people see when they open the disk image: Swirl on the left, an arrow, and
 the Applications folder on the right. It writes the settings Finder keeps in .DS_Store, so it works
 without Finder, such as on GitHub's Macs.
 
@@ -48,5 +48,5 @@ with DSStore.open(os.path.join(volume, ".DS_Store"), "w+") as store:
         "scrollPositionY": 0.0,
     }
     store["."]["pBBk"] = Bookmark.for_file(background)
-    store["SwiftTorrent.app"]["Iloc"] = (170, 190)
+    store["Swirl.app"]["Iloc"] = (170, 190)
     store["Applications"]["Iloc"] = (470, 190)

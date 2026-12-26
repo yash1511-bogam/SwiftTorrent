@@ -74,7 +74,7 @@ final class BoxDrive: CloudDrive {
     let name = CloudPath.name(path)
     let parent = try await folderID(CloudPath.parent(path), creating: true)
     let whole: @Sendable (Data, @escaping @Sendable (Int64) -> Void) async throws -> Void = { data, sent in
-      let boundary = "swifttorrent-\(UUID().uuidString)"
+      let boundary = "swirl-\(UUID().uuidString)"
       var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"attributes\"\r\n\r\n".utf8)
       body += Data(json: ["name": name, "parent": ["id": parent]])
       body += Data("\r\n--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file\"\r\nContent-Type: application/octet-stream\r\n\r\n".utf8)

@@ -1,12 +1,12 @@
 yt-dlp 2026.12.12
 https://github.com/yt-dlp/yt-dlp
 
-yt-dlp is released under the Unlicense. The build included in SwiftTorrent also contains
+yt-dlp is released under the Unlicense. The build included in Swirl also contains
 GPLv3+ code, so as a whole it is covered by the GNU General Public License, version 3 or later.
 Its source code is at https://github.com/yt-dlp/yt-dlp/tree/2026.12.12
 
-SwiftTorrent repacks that build to make it smaller, without Intel code, debugging information and
-SQLite. Scripts/fetch-media-tools.sh and Scripts/media-tools in SwiftTorrent's source code do this.
+Swirl repacks that build to make it smaller, without Intel code, debugging information and
+SQLite. Scripts/fetch-media-tools.sh and Scripts/media-tools in Swirl's source code do this.
 
 This is free and unencumbered software released into the public domain.
 

@@ -13,7 +13,7 @@ public struct TorrentCreator: Sendable {
     public var comment: String?
     public var isPrivate = false
     public var source: String?
-    public var createdBy = "SwiftTorrent"
+    public var createdBy = "Swirl"
     public var creationDate: Date? = Date()
     public init() {}
   }

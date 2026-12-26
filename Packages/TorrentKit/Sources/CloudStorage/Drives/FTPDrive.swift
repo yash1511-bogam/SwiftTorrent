@@ -138,7 +138,7 @@ final class FTPConnection: @unchecked Sendable {
   }
 
   private let server: FTPServer
-  private let queue = DispatchQueue(label: "SwiftTorrent.ftp", qos: .utility)
+  private let queue = DispatchQueue(label: "Swirl.ftp", qos: .utility)
   /// Only touched on `queue`.
   private var handle: UnsafeMutableRawPointer?
 

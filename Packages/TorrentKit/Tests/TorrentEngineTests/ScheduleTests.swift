@@ -17,7 +17,7 @@ struct ScheduleTests {
   }
 
   @Test func turnsAlternativeSpeedsOnAndOff() async throws {
-    let root = FileManager.default.temporaryDirectory.appending(path: "SwiftTorrentSchedule-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appending(path: "SwirlSchedule-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
     var configuration = SessionConfiguration(downloadDirectory: root)
     configuration.listenPort = UInt16.random(in: 40000...60000)

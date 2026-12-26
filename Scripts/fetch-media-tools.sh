@@ -56,7 +56,7 @@ if [ ! -L "$internal/Python" ] && cmp -s "$internal/Python" "$internal/Python.fr
 fi
 
 # The app includes this text already, and yt-dlp only uses SQLite to read browsers' cookies, which
-# SwiftTorrent never asks it to.
+# Swirl never asks it to.
 rm -f "$internal/THIRD_PARTY_LICENSES.txt" "$internal"/python3*/lib-dynload/_sqlite3*.so
 codesign --remove-signature "$tools/yt-dlp/yt-dlp_macos"
 clang -O1 -o "$work/python" "$root/Scripts/media-tools/python.c"

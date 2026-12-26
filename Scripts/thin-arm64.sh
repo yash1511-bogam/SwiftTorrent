@@ -1,14 +1,14 @@
 #!/bin/zsh
 # Removes Intel code from everything inside an app or folder. Sparkle and yt-dlp ship as universal
-# binaries, while SwiftTorrent is Apple Silicon only.
+# binaries, while Swirl is Apple Silicon only.
 #
 # This changes signed files, so sign the app again afterwards. package-release.sh runs it on the
 # archive, before the export step signs everything.
 #
-# Usage: Scripts/thin-arm64.sh path/to/SwiftTorrent.app
+# Usage: Scripts/thin-arm64.sh path/to/Swirl.app
 set -euo pipefail
 
-app="${1:?Usage: $0 path/to/SwiftTorrent.app}"
+app="${1:?Usage: $0 path/to/Swirl.app}"
 [[ -d "$app" ]] || { echo "error: $app is not an app or folder" >&2; exit 2; }
 
 while IFS= read -r -d '' file; do

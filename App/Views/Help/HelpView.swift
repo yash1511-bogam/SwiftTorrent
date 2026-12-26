@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SwiftTorrent's built-in help, opened from the Help menu.
+/// Swirl's built-in help, opened from the Help menu.
 struct HelpView: View {
   var body: some View {
     Form {
@@ -16,7 +16,7 @@ struct HelpView: View {
         if #available(macOS 27.3, *) {
           HelpTopic(
             "Live Activity",
-            "An icon fills from bottom to top as transfers download or upload. It starts when SwiftTorrent is the active app. Turn it off in Settings › Appearance.")
+            "An icon fills from bottom to top as transfers download or upload. It starts when Swirl is the active app. Turn it off in Settings › Appearance.")
         }
       }
       CardSection("If Downloads Are Slow") {

@@ -72,7 +72,7 @@ struct ConnectionForm: View {
       ProblemLabel(text: problem)
     } else if cannotDelete {
       ProblemLabel(
-        text: String(localized: "Connected. These credentials can’t delete files, so SwiftTorrent can’t either. A small test file is still in your storage."),
+        text: String(localized: "Connected. These credentials can’t delete files, so Swirl can’t either. A small test file is still in your storage."),
         isWarning: true)
     } else if provider == .ftp, account[.security] == FTPSecurity.none.rawValue {
       ProblemLabel(

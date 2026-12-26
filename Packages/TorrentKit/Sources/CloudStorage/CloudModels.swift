@@ -1,6 +1,6 @@
 import Foundation
 
-/// The services files can be saved to. Each one works with keys the person creates for SwiftTorrent.
+/// The services files can be saved to. Each one works with keys the person creates for Swirl.
 /// Services that only offer a sign-in page aren't included.
 public enum CloudProvider: String, Codable, Sendable, CaseIterable, Identifiable {
   case backblaze, r2, s3, azure, gcs, sftp, ftp, box, oneDrive

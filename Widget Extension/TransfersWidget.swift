@@ -33,10 +33,10 @@ struct TransfersWidget: Widget {
     StaticConfiguration(kind: kind, provider: TransfersProvider()) { entry in
       TransfersWidgetView(entry: entry)
         .containerBackground(.background, for: .widget)
-        .widgetURL(URL(string: "swifttorrent://open"))
+        .widgetURL(URL(string: "swirl://open"))
     }
     .configurationDisplayName("Transfers")
-    .description("Speeds, progress and quick controls for SwiftTorrent.")
+    .description("Speeds, progress and quick controls for Swirl.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
@@ -59,7 +59,7 @@ struct TransfersWidgetView: View {
           .frame(width: 30, height: 30)
           .widgetAccentable()
           .accessibilityHidden(true)
-        Text("Open SwiftTorrent to see your transfers.")
+        Text("Open Swirl to see your transfers.")
           .font(.callout)
           .multilineTextAlignment(.center)
           .foregroundStyle(.secondary)
@@ -104,7 +104,7 @@ private struct WidgetHeader: View {
         .frame(width: 13, height: 13)
         .widgetAccentable()
         .accessibilityHidden(true)
-      Text("SwiftTorrent")
+      Text("Swirl")
         .fontWeight(.semibold)
       Spacer(minLength: 0)
       if state.alternativeSpeeds {

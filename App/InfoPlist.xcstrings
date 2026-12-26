@@ -149,67 +149,67 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent discovers and exchanges data with peers on your local network to speed up transfers."
+            "value" : "Swirl discovers and exchanges data with peers on your local network to speed up transfers."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent findet Peers in deinem lokalen Netzwerk und tauscht Daten mit ihnen aus, um Übertragungen zu beschleunigen."
+            "value" : "Swirl findet Peers in deinem lokalen Netzwerk und tauscht Daten mit ihnen aus, um Übertragungen zu beschleunigen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent detecta pares en tu red local e intercambia datos con ellos para acelerar las transferencias."
+            "value" : "Swirl detecta pares en tu red local e intercambia datos con ellos para acelerar las transferencias."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent détecte les pairs sur votre réseau local et échange des données avec eux pour accélérer les transferts."
+            "value" : "Swirl détecte les pairs sur votre réseau local et échange des données avec eux pour accélérer les transferts."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ट्रांसफ़र तेज़ करने के लिए SwiftTorrent आपके लोकल नेटवर्क पर पीयर खोजता है और उनके साथ डेटा का आदान-प्रदान करता है।"
+            "value" : "ट्रांसफ़र तेज़ करने के लिए Swirl आपके लोकल नेटवर्क पर पीयर खोजता है और उनके साथ डेटा का आदान-प्रदान करता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent trova i peer nella rete locale e scambia dati con loro per velocizzare i trasferimenti."
+            "value" : "Swirl trova i peer nella rete locale e scambia dati con loro per velocizzare i trasferimenti."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentは、ローカルネットワーク上のピアを検出してデータを交換し、転送を高速化します。"
+            "value" : "Swirlは、ローカルネットワーク上のピアを検出してデータを交換し、転送を高速化します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent는 로컬 네트워크의 피어를 찾아 데이터를 교환하여 전송 속도를 높입니다."
+            "value" : "Swirl은 로컬 네트워크의 피어를 찾아 데이터를 교환하여 전송 속도를 높입니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O SwiftTorrent descobre peers na sua rede local e troca dados com eles para acelerar as transferências."
+            "value" : "O Swirl descobre peers na sua rede local e troca dados com eles para acelerar as transferências."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent находит пиров в локальной сети и обменивается с ними данными, чтобы ускорить передачу."
+            "value" : "Swirl находит пиров в локальной сети и обменивается с ними данными, чтобы ускорить передачу."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 会在你的本地网络上发现用户并与之交换数据，以加快传输速度。"
+            "value" : "Swirl 会在你的本地网络上发现用户并与之交换数据，以加快传输速度。"
           }
         }
       }

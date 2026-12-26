@@ -14,7 +14,7 @@ actor StreamServer {
   private var listener: NWListener?
   private(set) var port: UInt16?
   private let resolve: @Sendable (TorrentID) async -> TorrentController?
-  private let logger = Logger(subsystem: "SwiftTorrent", category: "Streaming")
+  private let logger = Logger(subsystem: "Swirl", category: "Streaming")
 
   init(resolve: @escaping @Sendable (TorrentID) async -> TorrentController?) {
     self.resolve = resolve
@@ -39,7 +39,7 @@ actor StreamServer {
       default: break
       }
     }
-    listener.start(queue: DispatchQueue(label: "SwiftTorrent.stream"))
+    listener.start(queue: DispatchQueue(label: "Swirl.stream"))
     self.listener = listener
     for await value in ready.stream {
       port = value

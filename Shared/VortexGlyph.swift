@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// SwiftTorrent's vortex mark — three streams spiralling into a core — drawn from the same
+/// Swirl's vortex mark — three streams spiralling into a core — drawn from the same
 /// geometry as the app icon so every surface (menu bar, widgets, empty states) matches it.
 enum VortexGeometry {
   struct Parameters {

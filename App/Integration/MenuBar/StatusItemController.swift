@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// SwiftTorrent's optional menu bar item: just the icon. Clicking opens a popover with speeds,
+/// Swirl's optional menu bar item: just the icon. Clicking opens a popover with speeds,
 /// transfers and quick actions; Control-clicking or right-clicking opens a menu of commands.
 @MainActor
 final class StatusItemController: NSObject {
@@ -16,11 +16,11 @@ final class StatusItemController: NSObject {
     if let button = item.button {
       button.image = Self.menuBarImage
       button.imagePosition = .imageOnly
-      button.toolTip = "SwiftTorrent"
+      button.toolTip = "Swirl"
       button.target = self
       button.action = #selector(handleClick)
       button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-      button.setAccessibilityTitle("SwiftTorrent")
+      button.setAccessibilityTitle("Swirl")
     }
     popover.behavior = .transient
     popover.animates = true
@@ -40,7 +40,7 @@ final class StatusItemController: NSObject {
       return true
     }
     image.isTemplate = true
-    image.accessibilityDescription = "SwiftTorrent"
+    image.accessibilityDescription = "Swirl"
     return image
   }()
 

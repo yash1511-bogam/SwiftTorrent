@@ -1,4 +1,4 @@
-# Releasing SwiftTorrent
+# Releasing Swirl
 
 ## 1. Prerequisites
 1. An Apple Developer Program membership.
@@ -8,9 +8,9 @@
 ## 2. Enable the App Group (widgets and controls)
 Widgets and Control Center controls read live data through an App Group, which requires a signing
 certificate. Development builds without a team leave it out, and the widgets show “Open
-SwiftTorrent”. Once a team is set:
+Swirl”. Once a team is set:
 
-1. Add this to both `App/SwiftTorrent.entitlements` and
+1. Add this to both `App/Swirl.entitlements` and
    `Widget Extension/Widget Extension.entitlements`:
    ```xml
    <key>com.apple.security.application-groups</key>
@@ -25,14 +25,14 @@ SwiftTorrent”. Once a team is set:
 Store notarization credentials once:
 
 ```sh
-xcrun notarytool store-credentials SwiftTorrentNotary \
+xcrun notarytool store-credentials SwirlNotary \
   --apple-id "<apple id>" --team-id "<TEAMID>" --password "<app-specific password>"
 ```
 
 Then archive, sign, verify, package, notarize and staple in one step:
 
 ```sh
-DEVELOPMENT_TEAM=<TEAMID> NOTARY_PROFILE=SwiftTorrentNotary Scripts/package-release.sh
+DEVELOPMENT_TEAM=<TEAMID> NOTARY_PROFILE=SwirlNotary Scripts/package-release.sh
 ```
 
 The script:
@@ -41,7 +41,7 @@ The script:
 2. Exports with the Developer ID method. The hardened runtime turns on when a team is set; without
    one, macOS would refuse to load the ad-hoc signed Sparkle framework.
 3. Runs `Scripts/verify-arm64.sh`.
-4. Builds a compressed disk image, which opens to a window for dragging SwiftTorrent into
+4. Builds a compressed disk image, which opens to a window for dragging Swirl into
    Applications, and signs it. `Scripts/dmg` holds that window's design.
 5. Submits it with `notarytool submit --wait`, staples the ticket and checks it with `spctl`.
 6. Writes and signs `appcast.xml`, the update feed, once updates are set up (section 4).
@@ -49,7 +49,7 @@ The script:
 It doesn't publish anything.
 
 ## 4. Updates
-SwiftTorrent updates itself with [Sparkle](https://sparkle-project.org). It reads `appcast.xml` from the
+Swirl updates itself with [Sparkle](https://sparkle-project.org). It reads `appcast.xml` from the
 newest GitHub release, checks the download against a public key built into the app, installs it and opens
 again. Every push to `main` publishes such a release (see Automatic builds).
 
@@ -73,7 +73,7 @@ secret `SPARKLE_PRIVATE_KEY`, and sets `UPDATE_PUBLIC_KEY` in the build settings
    for both targets. An update whose build number isn't higher is ignored.
 2. Run `Scripts/package-release.sh`.
 3. Create a GitHub release tagged `v<version>`, for example `v1.1`, and attach
-   `build/release/updates/SwiftTorrent.dmg` and `build/release/updates/appcast.xml`. Don't mark it as
+   `build/release/updates/Swirl.dmg` and `build/release/updates/appcast.xml`. Don't mark it as
    a pre-release: the app only looks at the latest full release.
 
 Every later release needs its own `appcast.xml`, because the app always reads the newest one.
@@ -104,13 +104,13 @@ To try it on your Mac: `Scripts/package-ci.sh 1`.
 The App Store installs updates itself and doesn't accept apps with their own updater, or programs that
 run outside the sandbox. Before archiving for it, remove:
 - the Sparkle package, `App/Integration/Updates`, the `SU…` and `UpdateRepository` keys in `App/Info.plist` and the
-  `-spks`/`-spki` exceptions in `App/SwiftTorrent.entitlements`;
-- the SwiftTorrent Media Service target, and Video & Audio with it.
+  `-spks`/`-spki` exceptions in `App/Swirl.entitlements`;
+- the Swirl Media Service target, and Video & Audio with it.
 
 The app is sandboxed with only the entitlements it needs: outgoing and incoming network access,
 the Downloads folder, folders the person chooses (security-scoped bookmarks) and the App Group.
 Archive in Xcode (Product › Archive) and distribute with the App Store Connect method. Review
-notes should mention that SwiftTorrent is a BitTorrent client for legally distributable content
+notes should mention that Swirl is a BitTorrent client for legally distributable content
 and accepts incoming peer connections.
 
 ## 6. Checklist

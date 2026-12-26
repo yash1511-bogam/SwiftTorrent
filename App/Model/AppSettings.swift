@@ -91,7 +91,7 @@ final class AppSettings {
   var dhtEnabled: Bool { didSet { save(dhtEnabled, "dhtEnabled"); engineChanged() } }
   var pexEnabled: Bool { didSet { save(pexEnabled, "pexEnabled"); engineChanged() } }
   var lpdEnabled: Bool { didSet { save(lpdEnabled, "lpdEnabled"); engineChanged() } }
-  /// Local Peer Discovery waits until the person has seen why SwiftTorrent uses the local
+  /// Local Peer Discovery waits until the person has seen why Swirl uses the local
   /// network, so the macOS permission prompt never appears without context.
   var localNetworkRequested: Bool { didSet { save(localNetworkRequested, "localNetworkRequested"); engineChanged() } }
 

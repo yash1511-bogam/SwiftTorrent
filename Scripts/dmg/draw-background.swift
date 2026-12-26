@@ -48,7 +48,7 @@ func draw(scale: CGFloat) -> NSBitmapImageRep {
 
   let style = NSMutableParagraphStyle()
   style.alignment = .center
-  ("Drag SwiftTorrent into Applications to install it" as NSString).draw(
+  ("Drag Swirl into Applications to install it" as NSString).draw(
     in: NSRect(x: 0, y: 52, width: size.width, height: 22),
     withAttributes: [
       .font: NSFont.systemFont(ofSize: 14, weight: .medium), .paragraphStyle: style,

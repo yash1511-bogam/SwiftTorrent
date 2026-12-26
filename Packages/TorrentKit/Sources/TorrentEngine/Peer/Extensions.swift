@@ -1,6 +1,6 @@
 import Foundation
 
-/// BEP 10 extension handshake and the extensions SwiftTorrent speaks.
+/// BEP 10 extension handshake and the extensions Swirl speaks.
 struct ExtensionHandshake: Sendable, Equatable {
   /// Local message IDs we assign; peers send these IDs to us.
   static let ourMetadataID: UInt8 = 1

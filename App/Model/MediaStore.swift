@@ -478,7 +478,7 @@ extension MediaError {
     case .protected: String(localized: "This video is copy-protected and can’t be downloaded.")
     case .needsSignIn: String(localized: "The site only shows this to people who are signed in.")
     case .network: String(localized: "The site couldn’t be reached. Check your internet connection and try again.")
-    case .toolsMissing: String(localized: "SwiftTorrent’s download tools are missing. Reinstall the app to fix this.")
+    case .toolsMissing: String(localized: "Swirl’s download tools are missing. Reinstall the app to fix this.")
     case .notStreamable: String(localized: "This site doesn’t offer a version that can play while it downloads. You can play it when it’s done.")
     case .cancelled: String(localized: "The download was stopped.")
     case .other(let reason): reason

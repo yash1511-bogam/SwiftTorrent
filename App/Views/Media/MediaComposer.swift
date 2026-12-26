@@ -314,9 +314,9 @@ struct MediaComposer: View {
     switch result {
     case .text(let pasted): use(pasted)
     case .nothing: notice = .problem(String(localized: "There’s nothing to paste. Copy a web link first."))
-    case .denied: notice = .problem(String(localized: "SwiftTorrent wasn’t allowed to read the clipboard. Click Paste to be asked again."))
+    case .denied: notice = .problem(String(localized: "Swirl wasn’t allowed to read the clipboard. Click Paste to be asked again."))
     case .turnedOff:
-      notice = .problem(String(localized: "Pasting is turned off for SwiftTorrent in System Settings › Privacy & Security."))
+      notice = .problem(String(localized: "Pasting is turned off for Swirl in System Settings › Privacy & Security."))
     }
   }
 

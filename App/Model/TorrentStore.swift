@@ -278,7 +278,7 @@ final class TorrentStore {
 
   func open(_ urls: [URL]) {
     for url in urls {
-      if url.scheme?.lowercased() == "swifttorrent" {
+      if let scheme = url.scheme?.lowercased(), scheme == "swirl" || scheme == "swifttorrent" {
         continue  // Deep links from widgets only bring the window forward.
       } else if url.scheme?.lowercased() == "magnet" {
         addMagnet(url.absoluteString)

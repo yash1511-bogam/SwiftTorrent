@@ -37,11 +37,11 @@
       "kind": "folder",
       "path": "App",
       "target-membership": [
-        "SwiftTorrent",
+        "Swirl",
       ],
       "membership-exceptions": [
         {
-          "target": "SwiftTorrent",
+          "target": "Swirl",
           "exclusions": [
             "Info.plist",
           ],
@@ -51,11 +51,11 @@
       "kind": "folder",
       "path": "Widget Extension",
       "target-membership": [
-        "SwiftTorrent Widget Extension",
+        "Swirl Widget Extension",
       ],
       "membership-exceptions": [
         {
-          "target": "SwiftTorrent Widget Extension",
+          "target": "Swirl Widget Extension",
           "exclusions": [
             "Info.plist",
           ],
@@ -65,11 +65,11 @@
       "kind": "folder",
       "path": "Media Service",
       "target-membership": [
-        "SwiftTorrent Media Service",
+        "Swirl Media Service",
       ],
       "membership-exceptions": [
         {
-          "target": "SwiftTorrent Media Service",
+          "target": "Swirl Media Service",
           "exclusions": [
             "Info.plist",
           ],
@@ -79,23 +79,23 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/SwiftTorrent.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/SwiftTorrent Widget Extension.appex", "id": "88802AB7278A74BFA2001BEF", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "SwiftTorrent/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
-        { "path": "<PRODUCTS>/SwiftTorrent Media Service.xpc", "id": "4D8E21A7C93B4F60A5D17E02", "type": "wrapper.xpc-service", "index": false, "target-membership": [ { "build-phase": "SwiftTorrent/copy/Embed XPC Services", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/Swirl.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Swirl Widget Extension.appex", "id": "88802AB7278A74BFA2001BEF", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Swirl/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/Swirl Media Service.xpc", "id": "4D8E21A7C93B4F60A5D17E02", "type": "wrapper.xpc-service", "index": false, "target-membership": [ { "build-phase": "Swirl/copy/Embed XPC Services", "header-preservation": "remove-on-copy" } ] },
       ],
     },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "SwiftTorrent", "SwiftTorrent Widget Extension" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Swirl", "Swirl Widget Extension" ] },
   ],
   "targets": [
     {
-      "name": "SwiftTorrent",
+      "name": "Swirl",
       "id": "DABFF7B1B589EBC2B3F90E6E",
-      "product": "Products/SwiftTorrent.app",
+      "product": "Products/Swirl.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
       "dependencies": [
-        "SwiftTorrent Widget Extension",
-        "SwiftTorrent Media Service",
+        "Swirl Widget Extension",
+        "Swirl Media Service",
       ],
       "build-phases": [
         "compile-sources",
@@ -134,7 +134,7 @@
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-        "CODE_SIGN_ENTITLEMENTS": "App/SwiftTorrent.entitlements",
+        "CODE_SIGN_ENTITLEMENTS": "App/Swirl.entitlements",
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",
@@ -159,9 +159,9 @@
         "UPDATE_PUBLIC_KEY": "e46IOfui+BzD/HQ54cJNnWudkMtLQezFbTTaSGlB1sk=",
       },
     }, {
-      "name": "SwiftTorrent Widget Extension",
+      "name": "Swirl Widget Extension",
       "id": "6C0E67591056647983A2597C",
-      "product": "Products/SwiftTorrent Widget Extension.appex",
+      "product": "Products/Swirl Widget Extension.appex",
       "product-type": "app-extension",
       "legacy-provisioning-style": "automatic",
       "build-phases": [
@@ -178,7 +178,7 @@
         "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Widget Extension/Info.plist",
-        "INFOPLIST_KEY_CFBundleDisplayName": "SwiftTorrent Widget Extension",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Swirl Widget Extension",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
@@ -193,9 +193,9 @@
         "SUPPORTS_MACCATALYST": "NO",
       },
     }, {
-      "name": "SwiftTorrent Media Service",
+      "name": "Swirl Media Service",
       "id": "B7F04C6E1D2A4835964EC1D9",
-      "product": "Products/SwiftTorrent Media Service.xpc",
+      "product": "Products/Swirl Media Service.xpc",
       "product-type": "xpc-service",
       "legacy-provisioning-style": "automatic",
       "build-phases": [
@@ -237,7 +237,7 @@
         "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Media Service/Info.plist",
-        "INFOPLIST_KEY_CFBundleDisplayName": "SwiftTorrent Media Service",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Swirl Media Service",
         "LM_SKIP_METADATA_EXTRACTION": "YES",
         "MACOSX_DEPLOYMENT_TARGET": "26.0",
         "MARKETING_VERSION": "1.0",

@@ -72,7 +72,7 @@ struct ResumeTransferShortcut: AppIntent {
 
 struct ToggleAlternativeSpeedsIntent: AppIntent {
   static let title: LocalizedStringResource = "Toggle Alternative Speed Limits"
-  static let description = IntentDescription("Switches SwiftTorrent between normal and alternative speed limits.")
+  static let description = IntentDescription("Switches Swirl between normal and alternative speed limits.")
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let enabled = !(SharedTransferState.read()?.alternativeSpeeds ?? false)
@@ -83,9 +83,9 @@ struct ToggleAlternativeSpeedsIntent: AppIntent {
 
 struct AddMagnetLinkIntent: AppIntent {
   static let title: LocalizedStringResource = "Add Magnet Link"
-  static let description = IntentDescription("Starts downloading a magnet link in SwiftTorrent.")
+  static let description = IntentDescription("Starts downloading a magnet link in Swirl.")
 
-  @Parameter(title: "Magnet Link", requestValueDialog: "Which magnet link should SwiftTorrent download?")
+  @Parameter(title: "Magnet Link", requestValueDialog: "Which magnet link should Swirl download?")
   var link: String
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -93,18 +93,18 @@ struct AddMagnetLinkIntent: AppIntent {
       return .result(dialog: "That isn’t a valid magnet link.")
     }
     SharedCommands.send(.addMagnet(magnet.uri))
-    guard let name = magnet.displayName else { return .result(dialog: "Added the magnet link to SwiftTorrent.") }
-    return .result(dialog: "Added \(name) to SwiftTorrent.")
+    guard let name = magnet.displayName else { return .result(dialog: "Added the magnet link to Swirl.") }
+    return .result(dialog: "Added \(name) to Swirl.")
   }
 }
 
 struct TransferStatusIntent: AppIntent {
   static let title: LocalizedStringResource = "Get Transfer Status"
-  static let description = IntentDescription("Tells you what SwiftTorrent is downloading and how fast.")
+  static let description = IntentDescription("Tells you what Swirl is downloading and how fast.")
 
   func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
     guard let state = SharedTransferState.read(), state.appIsRunning else {
-      return .result(value: String(localized: "Not running"), dialog: "SwiftTorrent isn’t running.")
+      return .result(value: String(localized: "Not running"), dialog: "Swirl isn’t running.")
     }
     let summary: String
     if state.downloadingCount == 0 {
@@ -118,7 +118,7 @@ struct TransferStatusIntent: AppIntent {
   }
 }
 
-struct SwiftTorrentShortcuts: AppShortcutsProvider {
+struct SwirlShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: TransferStatusIntent(),

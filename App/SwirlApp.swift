@@ -2,11 +2,11 @@ import SwiftUI
 import TorrentEngine
 
 @main
-struct SwiftTorrentApp: App {
+struct SwirlApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
   var body: some Scene {
-    Window("SwiftTorrent", id: "main") {
+    Window("Swirl", id: "main") {
       MainWindow()
         .environment(appDelegate.store)
         .environment(appDelegate.settings)
@@ -44,7 +44,7 @@ struct SwiftTorrentApp: App {
     // Window › Mini Transfers is defined in TransferCommands, with its shortcut.
     .commandsRemoved()
 
-    Window("SwiftTorrent Help", id: "help") {
+    Window("Swirl Help", id: "help") {
       HelpView()
         .groupedWithMainWindow()
     }
@@ -134,6 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   override init() {
     FolderAccess.restoreAccess()
     let settings = AppSettings()
+    // The app was first called SwiftTorrent. Its folder keeps that name, so nobody's transfers and settings are lost.
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appending(path: "SwiftTorrent", directoryHint: .isDirectory)
     let session = TorrentSession(
@@ -217,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     observeMenuBarPreference()
     observeStatusPreferences()
 
-    // Make sure the main window appears on a normal launch. At login, SwiftTorrent starts
+    // Make sure the main window appears on a normal launch. At login, Swirl starts
     // quietly in the menu bar instead.
     if !launchedAsLoginItem {
       Task { @MainActor [weak self] in

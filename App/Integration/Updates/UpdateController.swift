@@ -4,7 +4,7 @@ import Observation
 import Sparkle
 import SwiftUI
 
-/// Keeps SwiftTorrent up to date with Sparkle, the updater most apps outside the Mac App Store use.
+/// Keeps Swirl up to date with Sparkle, the updater most apps outside the Mac App Store use.
 ///
 /// Sparkle checks a feed (the appcast) attached to the newest GitHub release, verifies each download
 /// against the public key in Info.plist, and installs it. Builds without a signing key can't install
@@ -16,7 +16,7 @@ final class UpdateController: NSObject {
   /// A newer version, and how far along it is.
   struct AvailableUpdate: Equatable {
     var version: String
-    /// Downloaded in the background and waiting for SwiftTorrent to restart.
+    /// Downloaded in the background and waiting for Swirl to restart.
     var isReadyToInstall = false
     /// Where to get it, when it can't install itself.
     var download: URL?
@@ -43,7 +43,7 @@ final class UpdateController: NSObject {
   /// The project on GitHub, such as "owner/name".
   @ObservationIgnored private let repository: String
   @ObservationIgnored private var scheduled: Task<Void, Never>?
-  private static let logger = Logger(subsystem: "SwiftTorrent", category: "Updates")
+  private static let logger = Logger(subsystem: "Swirl", category: "Updates")
   private static let lastCheckKey = "lastReleaseCheck"
   private static let interval: TimeInterval = 24 * 60 * 60
   @ObservationIgnored private var installAndRelaunch: (() -> Void)?
@@ -134,7 +134,7 @@ final class UpdateController: NSObject {
         if isAsked {
           await show(
             String(localized: "You’re Up to Date"),
-            String(localized: "SwiftTorrent \(Self.name(installed.version, installed.build)) is the latest version."))
+            String(localized: "Swirl \(Self.name(installed.version, installed.build)) is the latest version."))
         }
       }
     case .failure(let error):
@@ -145,7 +145,7 @@ final class UpdateController: NSObject {
         String(localized: "Couldn’t Check for Updates"),
         isOffline
           ? String(localized: "Check your internet connection and try again.")
-          : String(localized: "SwiftTorrent’s releases couldn’t be reached. Try again later."),
+          : String(localized: "Swirl’s releases couldn’t be reached. Try again later."),
         buttons: [String(localized: "Try Again"), String(localized: "Cancel")], style: .warning)
       if again { await checkReleases(isAsked: true) }
     }
@@ -154,8 +154,8 @@ final class UpdateController: NSObject {
   private func offer(_ release: AppRelease) async {
     let installed = installed
     let accepted = await show(
-      String(localized: "SwiftTorrent \(Self.name(release.version, release.build)) Is Available"),
-      String(localized: "You have \(Self.name(installed.version, installed.build)). Download the new version, open it, and drag SwiftTorrent into Applications to replace this one. Your transfers and settings stay as they are."),
+      String(localized: "Swirl \(Self.name(release.version, release.build)) Is Available"),
+      String(localized: "You have \(Self.name(installed.version, installed.build)). Download the new version, open it, and drag Swirl into Applications to replace this one. Your transfers and settings stay as they are."),
       buttons: [String(localized: "Download Update"), String(localized: "Later")])
     if accepted { NSWorkspace.shared.open(release.download) }
   }
@@ -276,7 +276,7 @@ private final class UpdateDelegate: NSObject, SPUUpdaterDelegate, @preconcurrenc
   }
 
   // Updates found in the background appear in the sidebar instead of interrupting with an alert,
-  // unless SwiftTorrent has only just opened.
+  // unless Swirl has only just opened.
   var supportsGentleScheduledUpdateReminders: Bool { true }
 
   func standardUserDriverShouldHandleShowingScheduledUpdate(

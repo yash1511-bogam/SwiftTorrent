@@ -14,7 +14,7 @@ protocol TransferActivityPresenting: AnyObject {
 ///
 /// macOS only lets the frontmost app start an activity, though it can be updated from the
 /// background. Session updates arrive every second while transfers are active, so a transfer that
-/// starts in the background gets its activity the next time SwiftTorrent comes forward.
+/// starts in the background gets its activity the next time Swirl comes forward.
 @available(macOS 27.3, *)
 @MainActor
 final class LiveActivityController: TransferActivityPresenting {

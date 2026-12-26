@@ -8,7 +8,7 @@ struct Fixture {
 
   init(sizes: [String: Int]) throws {
     root = FileManager.default.temporaryDirectory
-      .appending(path: "SwiftTorrentTests-\(UUID().uuidString)")
+      .appending(path: "SwirlTests-\(UUID().uuidString)")
       .appending(path: "Content")
     for (path, size) in sizes {
       let url = root.appending(path: path)

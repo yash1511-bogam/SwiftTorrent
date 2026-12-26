@@ -9,7 +9,7 @@ enum DockProgressState: Equatable, Sendable {
   case transferring(fraction: Double?)
 }
 
-/// Drives SwiftTorrent's Dock tile.
+/// Drives Swirl's Dock tile.
 ///
 /// While transfers run, the icon itself is the indicator: it's dimmed and fills with its normal
 /// colours from bottom to top. The base artwork is the icon the system renders for the person's

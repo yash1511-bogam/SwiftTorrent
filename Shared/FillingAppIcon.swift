@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SwiftTorrent's icon filling from bottom to top as data moves. It's built from solid shapes
+/// Swirl's icon filling from bottom to top as data moves. It's built from solid shapes
 /// instead of the detailed app icon so the level still reads at menu bar size, and it carries its
 /// own background, so it looks the same on light and dark surfaces.
 struct FillingAppIcon: View {

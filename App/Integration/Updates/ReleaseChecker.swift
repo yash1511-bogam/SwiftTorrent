@@ -1,6 +1,6 @@
 import Foundation
 
-/// A published version of SwiftTorrent. Automatic builds share a version and differ in build number.
+/// A published version of Swirl. Automatic builds share a version and differ in build number.
 struct AppRelease: Equatable, Sendable {
   var version: String
   var build: Int
@@ -24,7 +24,7 @@ struct AppRelease: Equatable, Sendable {
   }
 }
 
-/// Finds SwiftTorrent's newest release on GitHub.
+/// Finds Swirl's newest release on GitHub.
 enum ReleaseChecker {
   private struct Release: Decodable {
     struct Asset: Decodable {

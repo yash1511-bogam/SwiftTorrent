@@ -63,7 +63,7 @@ public actor CloudPlayback {
       default: break
       }
     }
-    listener.start(queue: DispatchQueue(label: "SwiftTorrent.cloud-playback"))
+    listener.start(queue: DispatchQueue(label: "Swirl.cloud-playback"))
     self.listener = listener
     for await value in ready.stream {
       port = value
@@ -170,7 +170,7 @@ private struct PlaybackConnection {
   init(_ connection: NWConnection) { self.connection = connection }
 
   func serve(_ reader: (String) -> RangeReader?) async {
-    connection.start(queue: DispatchQueue(label: "SwiftTorrent.cloud-playback.connection"))
+    connection.start(queue: DispatchQueue(label: "Swirl.cloud-playback.connection"))
     defer { connection.cancel() }
     var received = Data()
     while true {

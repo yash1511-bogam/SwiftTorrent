@@ -1,4 +1,4 @@
-# SwiftTorrent
+# Swirl
 
 A native BitTorrent client for Macs with Apple silicon, written entirely in Swift with SwiftUI,
 AppKit and Liquid Glass. No Electron and no web views. It uses [Sparkle](https://sparkle-project.org)

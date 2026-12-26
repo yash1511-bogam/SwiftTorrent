@@ -175,7 +175,7 @@ private struct GeneralSettings: View {
       }
       SoftwareUpdateSection()
       CardSection {
-        LabeledContent("SwiftTorrent Help") {
+        LabeledContent("Swirl Help") {
           Button("Open Help") { router.showHelp() }
         }
         LabeledContent("Permissions") {
@@ -192,9 +192,9 @@ private struct GeneralSettings: View {
       CardSection {
         LabeledContent("Default torrent app") {
           if isDefaultApp {
-            Label("SwiftTorrent", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Swirl", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
           } else {
-            Button("Make SwiftTorrent the Default") {
+            Button("Make Swirl the Default") {
               Task {
                 await DefaultTorrentApp.makeDefault()
                 refresh()
@@ -203,7 +203,7 @@ private struct GeneralSettings: View {
           }
         }
       } footer: {
-        Text("Opens .torrent files and magnet links in SwiftTorrent.").foregroundStyle(.secondary)
+        Text("Opens .torrent files and magnet links in Swirl.").foregroundStyle(.secondary)
       }
     }
     .onAppear(perform: refresh)
@@ -239,9 +239,9 @@ private struct SoftwareUpdateSection: View {
       } label: {
         if let update = updates.available {
           Text(update.isReadyToInstall
-            ? "SwiftTorrent \(update.version) is ready to install" : "SwiftTorrent \(update.version) is available")
+            ? "Swirl \(update.version) is ready to install" : "Swirl \(update.version) is available")
         } else {
-          Text("SwiftTorrent \(Bundle.main.shortVersion)")
+          Text("Swirl \(Bundle.main.shortVersion)")
         }
         if let date = updates.lastCheck {
           Text("Last checked \(date, format: .relative(presentation: .named))")
@@ -251,9 +251,9 @@ private struct SoftwareUpdateSection: View {
       Text("Software Update")
     } footer: {
       if !updates.installsUpdates {
-        Text("New versions are downloaded from SwiftTorrent’s page on GitHub.").foregroundStyle(.secondary)
+        Text("New versions are downloaded from Swirl’s page on GitHub.").foregroundStyle(.secondary)
       } else if updates.installsAutomatically {
-        Text("Updates install when you quit SwiftTorrent.").foregroundStyle(.secondary)
+        Text("Updates install when you quit Swirl.").foregroundStyle(.secondary)
       }
     }
   }
@@ -452,7 +452,7 @@ private struct PrivacySettings: View {
       CardSection {
         LabeledContent("Peer encryption", value: settings.encryption.title)
       } footer: {
-        Text("Your IP address is visible to peers in the swarm and to trackers. SwiftTorrent doesn’t collect analytics or send data anywhere else.")
+        Text("Your IP address is visible to peers in the swarm and to trackers. Swirl doesn’t collect analytics or send data anywhere else.")
           .foregroundStyle(.secondary)
       }
     }
@@ -473,7 +473,7 @@ private struct AppearanceSettings: View {
         }
         .pickerStyle(.segmented)
       } footer: {
-        Text("SwiftTorrent uses the system’s Liquid Glass materials, which adapt to your wallpaper and accessibility settings.")
+        Text("Swirl uses the system’s Liquid Glass materials, which adapt to your wallpaper and accessibility settings.")
           .foregroundStyle(.secondary)
       }
       CardSection("Main Window") {
@@ -512,7 +512,7 @@ private struct WidgetSettings: View {
           ControlCenter.shared.reloadAllControls()
         }
       } footer: {
-        Text("To add a widget, Control-click the desktop and choose Edit Widgets, then search for SwiftTorrent. Widgets refresh when transfers change and about once a minute while downloading.")
+        Text("To add a widget, Control-click the desktop and choose Edit Widgets, then search for Swirl. Widgets refresh when transfers change and about once a minute while downloading.")
           .foregroundStyle(.secondary)
       }
     }
@@ -536,7 +536,7 @@ private struct NotificationSettings: View {
       CardSection {
         switch status {
         case .denied:
-          LabeledContent("Notifications are off for SwiftTorrent") {
+          LabeledContent("Notifications are off for Swirl") {
             Button("Open System Settings") {
               if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
                 NSWorkspace.shared.open(url)

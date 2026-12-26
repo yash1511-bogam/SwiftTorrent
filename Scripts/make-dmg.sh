@@ -1,12 +1,12 @@
 #!/bin/bash
-# Makes the disk image people download. It opens to a window with SwiftTorrent, an arrow and the
+# Makes the disk image people download. It opens to a window with Swirl, an arrow and the
 # Applications folder, and is compressed as tightly as macOS allows (LZMA).
 #
-# Usage: Scripts/make-dmg.sh <SwiftTorrent.app> <output.dmg>
+# Usage: Scripts/make-dmg.sh <Swirl.app> <output.dmg>
 set -euo pipefail
 
-app="${1:?Usage: $0 <SwiftTorrent.app> <output.dmg>}"
-output="${2:?Usage: $0 <SwiftTorrent.app> <output.dmg>}"
+app="${1:?Usage: $0 <Swirl.app> <output.dmg>}"
+output="${2:?Usage: $0 <Swirl.app> <output.dmg>}"
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 work=$(mktemp -d)
 volume="$work/volume"
@@ -22,10 +22,10 @@ python3 -m venv "$work/tools"
 "$work/tools/bin/pip" install --quiet --disable-pip-version-check ds_store mac_alias
 
 mkdir "$work/contents"
-ditto "$app" "$work/contents/SwiftTorrent.app"
+ditto "$app" "$work/contents/Swirl.app"
 ln -s /Applications "$work/contents/Applications"
 cp "$root/Scripts/dmg/background.tiff" "$work/contents/.background.tiff"
-retry hdiutil create -volname SwiftTorrent -srcfolder "$work/contents" -fs HFS+ -format UDRW -ov -quiet "$work/draft.dmg"
+retry hdiutil create -volname Swirl -srcfolder "$work/contents" -fs HFS+ -format UDRW -ov -quiet "$work/draft.dmg"
 
 # The app's icon for the mounted disk, in the sizes Finder shows it.
 iconutil --convert iconset --output "$work/app.iconset" "$app/Contents/Resources/AppIcon.icns"

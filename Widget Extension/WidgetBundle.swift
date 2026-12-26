@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct SwiftTorrentWidgets: WidgetBundle {
+struct SwirlWidgets: WidgetBundle {
   var body: some Widget {
     TransfersWidget()
     AlternativeSpeedsControl()

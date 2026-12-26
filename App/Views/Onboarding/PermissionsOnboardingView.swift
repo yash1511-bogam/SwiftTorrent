@@ -2,7 +2,7 @@ import ServiceManagement
 import SwiftUI
 import UserNotifications
 
-/// Shown once on first launch: explains each permission SwiftTorrent can use and lets the
+/// Shown once on first launch: explains each permission Swirl can use and lets the
 /// person grant it in context. Everything here can be changed later in Settings.
 struct PermissionsOnboardingView: View {
   @Environment(AppSettings.self) private var settings
@@ -21,9 +21,9 @@ struct PermissionsOnboardingView: View {
           .resizable()
           .frame(width: 84, height: 84)
           .accessibilityHidden(true)
-        Text("Welcome to SwiftTorrent")
+        Text("Welcome to Swirl")
           .font(.title.weight(.semibold))
-        Text("Choose what SwiftTorrent can do. You can change any of these later in Settings.")
+        Text("Choose what Swirl can do. You can change any of these later in Settings.")
           .font(.callout)
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
@@ -60,7 +60,7 @@ struct PermissionsOnboardingView: View {
 
           PermissionRow(
             symbol: "folder.fill", tint: .blue, title: "Download Location",
-            detail: "Saving to \(FileManager.default.displayName(atPath: settings.downloadFolderPath)). Choose another folder to give SwiftTorrent access to it."
+            detail: "Saving to \(FileManager.default.displayName(atPath: settings.downloadFolderPath)). Choose another folder to give Swirl access to it."
           ) {
             Button("Choose…") {
               let panel = NSOpenPanel()
@@ -90,7 +90,7 @@ struct PermissionsOnboardingView: View {
 
           PermissionRow(
             symbol: "link", tint: .indigo, title: "Default Torrent App",
-            detail: "Open .torrent files and magnet links in SwiftTorrent."
+            detail: "Open .torrent files and magnet links in Swirl."
           ) {
             if isDefaultApp {
               GrantedBadge()
@@ -106,7 +106,7 @@ struct PermissionsOnboardingView: View {
 
           PermissionRow(
             symbol: "power", tint: .green, title: "Open at Login",
-            detail: "Keep seeding and finish downloads without opening SwiftTorrent yourself."
+            detail: "Keep seeding and finish downloads without opening Swirl yourself."
           ) {
             Toggle("Open at Login", isOn: $launchAtLogin)
               .labelsHidden()
@@ -127,7 +127,7 @@ struct PermissionsOnboardingView: View {
       .scrollBounceBehavior(.basedOnSize)
 
       HStack {
-        Text("SwiftTorrent never collects analytics.")
+        Text("Swirl never collects analytics.")
           .font(.caption)
           .foregroundStyle(.secondary)
         Spacer()
@@ -160,7 +160,7 @@ struct PermissionsOnboardingView: View {
 
   private func finish() {
     // Peers on the local network are part of normal operation; macOS asks for permission
-    // the first time SwiftTorrent reaches them.
+    // the first time Swirl reaches them.
     if !settings.localNetworkRequested { settings.localNetworkRequested = true }
     hasCompletedOnboarding = true
     dismiss()

@@ -95,7 +95,7 @@ struct SidebarPanel: View {
             .frame(maxWidth: .infinity)
           HelpLink { openWindow(id: "help") }
             .controlSize(.small)
-            .help("SwiftTorrent Help")
+            .help("Swirl Help")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -105,7 +105,7 @@ struct SidebarPanel: View {
   }
 }
 
-/// Appears above the storage footer when a newer version of SwiftTorrent is available.
+/// Appears above the storage footer when a newer version of Swirl is available.
 private struct UpdateNotice: View {
   let update: UpdateController.AvailableUpdate
   let install: () -> Void

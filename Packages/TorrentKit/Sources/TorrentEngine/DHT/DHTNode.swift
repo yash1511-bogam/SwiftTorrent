@@ -41,7 +41,7 @@ actor DHTNode {
   private var previousSecret = Data.random(count: 16)
   private var secretRotated = ContinuousClock.now
   private var maintenance: Task<Void, Never>?
-  private let logger = Logger(subsystem: "SwiftTorrent", category: "DHT")
+  private let logger = Logger(subsystem: "Swirl", category: "DHT")
   private(set) var isRunning = false
 
   init(nodeID: Data? = nil) {
@@ -58,7 +58,7 @@ actor DHTNode {
   func start(port: UInt16, knownNodes: [PeerAddress]) {
     guard socket == nil else { return }
     do {
-      socket = try UDPSocket(port: port, queue: DispatchQueue(label: "SwiftTorrent.dht")) { [weak self] data, from in
+      socket = try UDPSocket(port: port, queue: DispatchQueue(label: "Swirl.dht")) { [weak self] data, from in
         guard let self else { return }
         Task { await self.receive(data, from: from) }
       }

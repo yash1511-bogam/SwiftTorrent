@@ -25,7 +25,7 @@ struct WireProtocolTests {
 
   @Test func identifiesClients() {
     #expect(PeerIdentity.clientName(for: Data("-qB4630-abcdefghijkl".utf8)) == "qBittorrent 4.6.3")
-    #expect(PeerIdentity.clientName(for: PeerIdentity.generate()).hasPrefix("SwiftTorrent"))
+    #expect(PeerIdentity.clientName(for: PeerIdentity.generate()).hasPrefix("Swirl"))
   }
 
   @Test func extensionMessages() throws {

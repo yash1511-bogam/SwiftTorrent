@@ -22,7 +22,7 @@ final class StatusItemMenu: NSObject {
     menu.autoenablesItems = false
 
     menu.addItem(.sectionHeader(title: summary))
-    menu.addItem(command(String(localized: "Open SwiftTorrent"), "macwindow", #selector(openMainWindow)))
+    menu.addItem(command(String(localized: "Open Swirl"), "macwindow", #selector(openMainWindow)))
     menu.addItem(command(String(localized: "Mini Transfers"), "pip", #selector(openMiniPanel)))
     menu.addItem(.separator())
 
@@ -45,8 +45,8 @@ final class StatusItemMenu: NSObject {
         command(String(localized: "Check for Updates…"), "arrow.triangle.2.circlepath", #selector(checkForUpdates), enabled: !updates.isChecking))
     }
     menu.addItem(command(String(localized: "Settings…"), "gear", #selector(openSettings)))
-    menu.addItem(command(String(localized: "SwiftTorrent Help"), "questionmark.circle", #selector(openHelp)))
-    menu.addItem(command(String(localized: "Quit SwiftTorrent"), "power", #selector(quit)))
+    menu.addItem(command(String(localized: "Swirl Help"), "questionmark.circle", #selector(openHelp)))
+    menu.addItem(command(String(localized: "Quit Swirl"), "power", #selector(quit)))
     return menu
   }
 

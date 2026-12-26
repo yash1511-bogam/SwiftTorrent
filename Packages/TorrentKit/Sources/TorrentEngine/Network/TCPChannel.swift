@@ -46,13 +46,13 @@ final class TCPChannel: Sendable {
   /// An outgoing connection.
   init(to address: PeerAddress, timeout: Int = 8) {
     connection = NWConnection(to: address.endpoint, using: Self.parameters(timeout: timeout))
-    queue = DispatchQueue(label: "SwiftTorrent.tcp", qos: .utility)
+    queue = DispatchQueue(label: "Swirl.tcp", qos: .utility)
   }
 
   /// An accepted incoming connection.
   init(accepted connection: NWConnection) {
     self.connection = connection
-    queue = DispatchQueue(label: "SwiftTorrent.tcp.in", qos: .utility)
+    queue = DispatchQueue(label: "Swirl.tcp.in", qos: .utility)
   }
 
   var remoteAddress: PeerAddress? { PeerAddress(endpoint: connection.endpoint) }

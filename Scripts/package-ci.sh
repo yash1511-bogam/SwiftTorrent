@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds SwiftTorrent for Apple silicon and packages it as a disk image, without an Apple Developer
+# Builds Swirl for Apple silicon and packages it as a disk image, without an Apple Developer
 # account. GitHub Actions runs this for every push to main; it works the same on a Mac.
 #
 # The app is signed ad hoc, which Apple silicon needs, but not notarized. For a notarized release,
@@ -24,8 +24,8 @@ mkdir -p "$output"
 # The grep drops notes Xcode prints about having no particular Mac to run on, which building doesn't need.
 echo "▸ Building (Release, arm64 only)…"
 xcodebuild build \
-  -project "$root/SwiftTorrent.xcodeproj" \
-  -scheme SwiftTorrent \
+  -project "$root/Swirl.xcodeproj" \
+  -scheme Swirl \
   -configuration Release \
   -destination "platform=macOS,arch=arm64" \
   -derivedDataPath "$work/derived" \
@@ -39,13 +39,13 @@ xcodebuild build \
 
 echo "▸ Removing Intel code…"
 mkdir -p "$work/staging"
-app="$work/staging/SwiftTorrent.app"
-ditto "$products/SwiftTorrent.app" "$app"
+app="$work/staging/Swirl.app"
+ditto "$products/Swirl.app" "$app"
 "$root/Scripts/thin-arm64.sh" "$app"
 
 echo "▸ Signing what changed, from the inside out…"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
-service="$app/Contents/XPCServices/SwiftTorrent Media Service.xpc"
+service="$app/Contents/XPCServices/Swirl Media Service.xpc"
 codesign --force --sign - --preserve-metadata=entitlements,flags "$service"
 for item in "$sparkle"/Versions/B/XPCServices/*.xpc "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle" "$app"; do
   codesign --force --sign - --preserve-metadata=entitlements "$item"
@@ -59,7 +59,7 @@ echo "  yt-dlp $("$tools/yt-dlp/yt-dlp_macos" --version), $("$tools/ffmpeg" -ver
 
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 [ "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$number" ]
-name="SwiftTorrent-$version-$number-arm64.dmg"
+name="Swirl-$version-$number-arm64.dmg"
 
 echo "▸ Creating ${name}…"
 "$root/Scripts/make-dmg.sh" "$app" "$output/$name"

@@ -21,7 +21,7 @@ final class WindowRouter {
     } else {
       // Before any SwiftUI view has appeared there's no `openWindow` action yet; the scene's
       // own Window menu item opens it the same way.
-      openScene(titled: "SwiftTorrent")
+      openScene(titled: "Swirl")
     }
   }
 
@@ -50,7 +50,7 @@ final class WindowRouter {
   }
 }
 
-/// Whether SwiftTorrent opens torrent files and magnet links, as chosen in Settings or at setup.
+/// Whether Swirl opens torrent files and magnet links, as chosen in Settings or at setup.
 @MainActor
 enum DefaultTorrentApp {
   static var isDefault: Bool {

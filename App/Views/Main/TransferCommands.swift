@@ -174,7 +174,7 @@ private struct HelpCommands: View {
   let router: WindowRouter
 
   var body: some View {
-    Button("SwiftTorrent Help") { openWindow(id: "help") }
+    Button("Swirl Help") { openWindow(id: "help") }
       .keyboardShortcut("?")
     Divider()
     Button("Review Setup…") {

@@ -60,7 +60,7 @@ public actor TorrentSession {
   private var lastScheduleCheck = ContinuousClock.now - .seconds(600)
   private var scheduleActive = false
   private var started = false
-  private let logger = Logger(subsystem: "SwiftTorrent", category: "Session")
+  private let logger = Logger(subsystem: "Swirl", category: "Session")
 
   public init(configuration: SessionConfiguration, databaseURL: URL) {
     configurationBox = Locked(configuration)
@@ -120,7 +120,7 @@ public actor TorrentSession {
       let available = path.status == .satisfied
       Task { await self?.networkChanged(available: available) }
     }
-    monitor.start(queue: DispatchQueue(label: "SwiftTorrent.path"))
+    monitor.start(queue: DispatchQueue(label: "Swirl.path"))
     pathMonitor = monitor
   }
 
@@ -724,7 +724,7 @@ public actor TorrentSession {
         default: break
         }
       }
-      listener.start(queue: DispatchQueue(label: "SwiftTorrent.listener"))
+      listener.start(queue: DispatchQueue(label: "Swirl.listener"))
       var ready = false
       for await state in states {
         ready = state

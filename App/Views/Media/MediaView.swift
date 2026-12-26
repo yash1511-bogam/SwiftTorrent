@@ -144,7 +144,7 @@ private struct MediaRow: View {
       .help(item.state == .finished ? "Play" : "Play while it downloads")
   }
 
-  /// A finished file opens in the person's own player. Before that, SwiftTorrent plays it from the site.
+  /// A finished file opens in the person's own player. Before that, Swirl plays it from the site.
   private func play() {
     if item.state == .finished, item.cloud == nil { media.open(item) } else if canStream || item.state == .finished { openWindow(id: "player", value: StreamRequest(media: item)) }
   }

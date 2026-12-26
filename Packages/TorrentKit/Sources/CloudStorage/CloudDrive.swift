@@ -29,9 +29,9 @@ extension CloudDrive {
   /// Returns whether deleting works, which some keys aren't allowed to do.
   public func validate() async throws -> Bool {
     _ = try await list("")
-    let name = "swifttorrent-test-\(UUID().uuidString.prefix(8).lowercased()).txt"
+    let name = "swirl-test-\(UUID().uuidString.prefix(8).lowercased()).txt"
     let file = FileManager.default.temporaryDirectory.appending(path: name)
-    try Data("SwiftTorrent checked that it can save files here. You can delete this file.\n".utf8).write(to: file)
+    try Data("Swirl checked that it can save files here. You can delete this file.\n".utf8).write(to: file)
     defer { try? FileManager.default.removeItem(at: file) }
     do {
       try await upload(file, to: name) { _ in }

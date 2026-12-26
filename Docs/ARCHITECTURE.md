@@ -1,15 +1,15 @@
-# SwiftTorrent Architecture
+# Swirl Architecture
 
-SwiftTorrent is a native, Apple Silicon–only macOS BitTorrent client written entirely in Swift 6
+Swirl is a native, Apple Silicon–only macOS BitTorrent client written entirely in Swift 6
 with strict concurrency. The only third-party dependency is
 [Sparkle](https://sparkle-project.org), which installs app updates.
 
 ```
-SwiftTorrent.app ─────────────── SwiftUI + AppKit interface, system integrations
+Swirl.app ─────────────── SwiftUI + AppKit interface, system integrations
  ├─ links TorrentKit (local Swift package)
  │   ├─ TorrentCore ──────────── pure protocol & data model (no networking)
  │   └─ TorrentEngine ────────── networking, peers, trackers, DHT, storage, session
- └─ embeds SwiftTorrent Widget Extension.appex ─ widgets + Control Center controls
+ └─ embeds Swirl Widget Extension.appex ─ widgets + Control Center controls
        └─ shares only /Shared (snapshot model, intents, glyph) — never the engine
 ```
 
@@ -21,7 +21,7 @@ SwiftTorrent.app ─────────────── SwiftUI + AppKit 
 | `Packages/TorrentKit/Sources/TorrentEngine` | Swift package | Network transport, peer wire protocol, encryption, trackers, DHT, Local Peer Discovery, disk storage, resume database, torrent controllers, session, streaming server |
 | `Packages/TorrentKit/Sources/MediaKit` | Swift package | Video and audio downloads: options, yt-dlp's arguments and output, running the tools, the media service's protocol |
 | `Media Service/` | XPC service | Runs yt-dlp and FFmpeg for the app |
-| `App/` | SwiftTorrent | Interface, models, integrations (Dock, menu bar, notifications, widgets bridge), App Intents |
+| `App/` | Swirl | Interface, models, integrations (Dock, menu bar, notifications, widgets bridge), App Intents |
 | `Widget Extension/` | Widget extension | Small/medium/large widgets, Control Center controls |
 | `Shared/` | App + extension | App Group access, shared transfer snapshot, command queue, shared intents, formatting, brand glyph |
 
@@ -110,7 +110,7 @@ per second only while something is active and otherwise sleeps until woken.
   Mission Control shows them as one, and the front one keeps the focus until it closes.
 - **Updates** — Sparkle checks GitHub Releases. A newer version appears above the storage bar in the
   sidebar, in Settings › General and in the menus. See RELEASE.md.
-- **Language** — follows the system language, or the one chosen for SwiftTorrent in System Settings ›
+- **Language** — follows the system language, or the one chosen for Swirl in System Settings ›
   General › Language & Region. String Catalogs hold English, German, Spanish, French, Hindi, Italian,
   Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese; other languages show
   English. Engine messages live in the app's catalog too, marked as manually managed, because Xcode

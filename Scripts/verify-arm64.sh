@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Verifies that a built SwiftTorrent.app (and everything inside it) is Apple Silicon only.
+# Verifies that a built Swirl.app (and everything inside it) is Apple Silicon only.
 #
-# Usage: Scripts/verify-arm64.sh path/to/SwiftTorrent.app
+# Usage: Scripts/verify-arm64.sh path/to/Swirl.app
 set -euo pipefail
 
-app="${1:?Usage: $0 path/to/SwiftTorrent.app}"
+app="${1:?Usage: $0 path/to/Swirl.app}"
 [[ -d "$app" ]] || { echo "error: $app is not an app bundle" >&2; exit 2; }
 
 failures=0

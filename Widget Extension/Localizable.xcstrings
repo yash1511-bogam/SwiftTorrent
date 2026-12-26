@@ -1025,194 +1025,194 @@
         }
       }
     },
-    "Open SwiftTorrent" : {
+    "Open Swirl" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent öffnen"
+            "value" : "Swirl öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir SwiftTorrent"
+            "value" : "Abrir Swirl"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir SwiftTorrent"
+            "value" : "Ouvrir Swirl"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent खोलें"
+            "value" : "Swirl खोलें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri SwiftTorrent"
+            "value" : "Apri Swirl"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentを開く"
+            "value" : "Swirlを開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 열기"
+            "value" : "Swirl 열기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir SwiftTorrent"
+            "value" : "Abrir Swirl"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть SwiftTorrent"
+            "value" : "Открыть Swirl"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 SwiftTorrent"
+            "value" : "打开 Swirl"
           }
         }
       }
     },
-    "Open SwiftTorrent to see your transfers." : {
+    "Open Swirl to see your transfers." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne SwiftTorrent, um deine Übertragungen zu sehen."
+            "value" : "Öffne Swirl, um deine Übertragungen zu sehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre SwiftTorrent para ver tus transferencias."
+            "value" : "Abre Swirl para ver tus transferencias."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez SwiftTorrent pour voir vos transferts."
+            "value" : "Ouvrez Swirl pour voir vos transferts."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपने ट्रांसफ़र देखने के लिए SwiftTorrent खोलें।"
+            "value" : "अपने ट्रांसफ़र देखने के लिए Swirl खोलें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri SwiftTorrent per vedere i tuoi trasferimenti."
+            "value" : "Apri Swirl per vedere i tuoi trasferimenti."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentを開くと転送が表示されます。"
+            "value" : "Swirlを開くと転送が表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전송을 보려면 SwiftTorrent를 여십시오."
+            "value" : "전송을 보려면 Swirl을 여십시오."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o SwiftTorrent para ver suas transferências."
+            "value" : "Abra o Swirl para ver suas transferências."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте SwiftTorrent, чтобы увидеть передачи."
+            "value" : "Откройте Swirl, чтобы увидеть передачи."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 SwiftTorrent 查看任务。"
+            "value" : "打开 Swirl 查看任务。"
           }
         }
       }
     },
-    "Open SwiftTorrent to update" : {
+    "Open Swirl to update" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Aktualisieren SwiftTorrent öffnen"
+            "value" : "Zum Aktualisieren Swirl öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre SwiftTorrent para actualizar"
+            "value" : "Abre Swirl para actualizar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez SwiftTorrent pour actualiser"
+            "value" : "Ouvrez Swirl pour actualiser"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपडेट के लिए SwiftTorrent खोलें"
+            "value" : "अपडेट के लिए Swirl खोलें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri SwiftTorrent per aggiornare"
+            "value" : "Apri Swirl per aggiornare"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentを開いて更新"
+            "value" : "Swirlを開いて更新"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "업데이트하려면 SwiftTorrent 열기"
+            "value" : "업데이트하려면 Swirl 열기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o SwiftTorrent para atualizar"
+            "value" : "Abra o Swirl para atualizar"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте SwiftTorrent для обновления"
+            "value" : "Откройте Swirl для обновления"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 SwiftTorrent 以更新"
+            "value" : "打开 Swirl 以更新"
           }
         }
       }
@@ -1281,66 +1281,66 @@
         }
       }
     },
-    "Opens the SwiftTorrent window." : {
+    "Opens the Swirl window." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet das SwiftTorrent-Fenster."
+            "value" : "Öffnet das Swirl-Fenster."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre la ventana de SwiftTorrent."
+            "value" : "Abre la ventana de Swirl."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre la fenêtre de SwiftTorrent."
+            "value" : "Ouvre la fenêtre de Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent विंडो खोलता है।"
+            "value" : "Swirl विंडो खोलता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apre la finestra di SwiftTorrent."
+            "value" : "Apre la finestra di Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentのウインドウを開きます。"
+            "value" : "Swirlのウインドウを開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 윈도우를 엽니다."
+            "value" : "Swirl 윈도우를 엽니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre a janela do SwiftTorrent."
+            "value" : "Abre a janela do Swirl."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открывает окно SwiftTorrent."
+            "value" : "Открывает окно Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 SwiftTorrent 窗口。"
+            "value" : "打开 Swirl 窗口。"
           }
         }
       }
@@ -1601,66 +1601,66 @@
         }
       }
     },
-    "Pause everything SwiftTorrent is transferring." : {
+    "Pause everything Swirl is transferring." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Übertragungen von SwiftTorrent anhalten."
+            "value" : "Alle Übertragungen von Swirl anhalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa todo lo que SwiftTorrent está transfiriendo."
+            "value" : "Pausa todo lo que Swirl está transfiriendo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suspendez tous les transferts de SwiftTorrent."
+            "value" : "Suspendez tous les transferts de Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent का हर ट्रांसफ़र पॉज़ करें।"
+            "value" : "Swirl का हर ट्रांसफ़र पॉज़ करें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metti in pausa tutto ciò che SwiftTorrent sta trasferendo."
+            "value" : "Metti in pausa tutto ciò che Swirl sta trasferendo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentのすべての転送を一時停止します。"
+            "value" : "Swirlのすべての転送を一時停止します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent의 모든 전송을 일시 정지합니다."
+            "value" : "Swirl의 모든 전송을 일시 정지합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausar tudo o que o SwiftTorrent está transferindo."
+            "value" : "Pausar tudo o que o Swirl está transferindo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приостановить все передачи SwiftTorrent."
+            "value" : "Приостановить все передачи Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂停 SwiftTorrent 正在传输的所有内容。"
+            "value" : "暂停 Swirl 正在传输的所有内容。"
           }
         }
       }
@@ -1729,66 +1729,66 @@
         }
       }
     },
-    "Pauses every transfer in SwiftTorrent." : {
+    "Pauses every transfer in Swirl." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hält alle Übertragungen in SwiftTorrent an."
+            "value" : "Hält alle Übertragungen in Swirl an."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa todas las transferencias de SwiftTorrent."
+            "value" : "Pausa todas las transferencias de Swirl."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suspend tous les transferts dans SwiftTorrent."
+            "value" : "Suspend tous les transferts dans Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent के सभी ट्रांसफ़र पॉज़ करता है।"
+            "value" : "Swirl के सभी ट्रांसफ़र पॉज़ करता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mette in pausa tutti i trasferimenti in SwiftTorrent."
+            "value" : "Mette in pausa tutti i trasferimenti in Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentのすべての転送を一時停止します。"
+            "value" : "Swirlのすべての転送を一時停止します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent의 모든 전송을 일시 정지합니다."
+            "value" : "Swirl의 모든 전송을 일시 정지합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa todas as transferências no SwiftTorrent."
+            "value" : "Pausa todas as transferências no Swirl."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приостанавливает все передачи в SwiftTorrent."
+            "value" : "Приостанавливает все передачи в Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂停 SwiftTorrent 中的所有任务。"
+            "value" : "暂停 Swirl 中的所有任务。"
           }
         }
       }
@@ -2241,66 +2241,66 @@
         }
       }
     },
-    "Resumes every paused transfer in SwiftTorrent." : {
+    "Resumes every paused transfer in Swirl." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setzt alle angehaltenen Übertragungen in SwiftTorrent fort."
+            "value" : "Setzt alle angehaltenen Übertragungen in Swirl fort."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reanuda todas las transferencias en pausa de SwiftTorrent."
+            "value" : "Reanuda todas las transferencias en pausa de Swirl."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reprend tous les transferts en pause dans SwiftTorrent."
+            "value" : "Reprend tous les transferts en pause dans Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent के सभी रुके ट्रांसफ़र फिर शुरू करता है।"
+            "value" : "Swirl के सभी रुके ट्रांसफ़र फिर शुरू करता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riprende tutti i trasferimenti in pausa in SwiftTorrent."
+            "value" : "Riprende tutti i trasferimenti in pausa in Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentの一時停止中の転送をすべて再開します。"
+            "value" : "Swirlの一時停止中の転送をすべて再開します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent에서 일시 정지된 모든 전송을 재개합니다."
+            "value" : "Swirl에서 일시 정지된 모든 전송을 재개합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retoma todas as transferências pausadas no SwiftTorrent."
+            "value" : "Retoma todas as transferências pausadas no Swirl."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возобновляет все приостановленные передачи в SwiftTorrent."
+            "value" : "Возобновляет все приостановленные передачи в Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "继续 SwiftTorrent 中所有已暂停的任务。"
+            "value" : "继续 Swirl 中所有已暂停的任务。"
           }
         }
       }
@@ -2433,197 +2433,197 @@
         }
       }
     },
-    "Speeds, progress and quick controls for SwiftTorrent." : {
+    "Speeds, progress and quick controls for Swirl." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geschwindigkeiten, Fortschritt und Schnellsteuerung für SwiftTorrent."
+            "value" : "Geschwindigkeiten, Fortschritt und Schnellsteuerung für Swirl."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velocidad, progreso y controles rápidos de SwiftTorrent."
+            "value" : "Velocidad, progreso y controles rápidos de Swirl."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vitesses, progression et commandes rapides de SwiftTorrent."
+            "value" : "Vitesses, progression et commandes rapides de Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent की गति, प्रगति और त्वरित नियंत्रण।"
+            "value" : "Swirl की गति, प्रगति और त्वरित नियंत्रण।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velocità, avanzamento e controlli rapidi per SwiftTorrent."
+            "value" : "Velocità, avanzamento e controlli rapidi per Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentの速度、進行状況、クイックコントロール。"
+            "value" : "Swirlの速度、進行状況、クイックコントロール。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent의 속도, 진행률 및 빠른 제어."
+            "value" : "Swirl의 속도, 진행률 및 빠른 제어."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velocidades, progresso e controles rápidos do SwiftTorrent."
+            "value" : "Velocidades, progresso e controles rápidos do Swirl."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скорость, прогресс и быстрое управление SwiftTorrent."
+            "value" : "Скорость, прогресс и быстрое управление Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 的速度、进度和快捷控制。"
+            "value" : "Swirl 的速度、进度和快捷控制。"
           }
         }
       }
     },
-    "SwiftTorrent" : {
+    "Swirl" : {
       "shouldTranslate" : false
     },
-    "SwiftTorrent transfer progress" : {
+    "Swirl transfer progress" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Übertragungsfortschritt von SwiftTorrent"
+            "value" : "Übertragungsfortschritt von Swirl"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Progreso de las transferencias de SwiftTorrent"
+            "value" : "Progreso de las transferencias de Swirl"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Progression des transferts SwiftTorrent"
+            "value" : "Progression des transferts Swirl"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent ट्रांसफ़र प्रगति"
+            "value" : "Swirl ट्रांसफ़र प्रगति"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avanzamento dei trasferimenti di SwiftTorrent"
+            "value" : "Avanzamento dei trasferimenti di Swirl"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentの転送の進行状況"
+            "value" : "Swirlの転送の進行状況"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 전송 진행률"
+            "value" : "Swirl 전송 진행률"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Progresso das transferências do SwiftTorrent"
+            "value" : "Progresso das transferências do Swirl"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прогресс передач SwiftTorrent"
+            "value" : "Прогресс передач Swirl"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent 传输进度"
+            "value" : "Swirl 传输进度"
           }
         }
       }
     },
-    "Switch SwiftTorrent to its alternative speed limits." : {
+    "Switch Swirl to its alternative speed limits." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent auf die alternativen Geschwindigkeitslimits umschalten."
+            "value" : "Swirl auf die alternativen Geschwindigkeitslimits umschalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambia SwiftTorrent a sus límites de velocidad alternativos."
+            "value" : "Cambia Swirl a sus límites de velocidad alternativos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passez SwiftTorrent à ses limites de vitesse alternatives."
+            "value" : "Passez Swirl à ses limites de vitesse alternatives."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent को वैकल्पिक गति सीमा पर स्विच करें।"
+            "value" : "Swirl को वैकल्पिक गति सीमा पर स्विच करें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passa ai limiti di velocità alternativi di SwiftTorrent."
+            "value" : "Passa ai limiti di velocità alternativi di Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentを代替速度制限に切り替えます。"
+            "value" : "Swirlを代替速度制限に切り替えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent를 대체 속도 제한으로 전환합니다."
+            "value" : "Swirl을 대체 속도 제한으로 전환합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alternar o SwiftTorrent para os limites alternativos de velocidade."
+            "value" : "Alternar o Swirl para os limites alternativos de velocidade."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переключить SwiftTorrent на альтернативные лимиты скорости."
+            "value" : "Переключить Swirl на альтернативные лимиты скорости."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将 SwiftTorrent 切换到备用速度限制。"
+            "value" : "将 Swirl 切换到备用速度限制。"
           }
         }
       }
@@ -2756,66 +2756,66 @@
         }
       }
     },
-    "Turns SwiftTorrent’s alternative speed limits on or off." : {
+    "Turns Swirl’s alternative speed limits on or off." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviert oder deaktiviert die alternativen Geschwindigkeitslimits von SwiftTorrent."
+            "value" : "Aktiviert oder deaktiviert die alternativen Geschwindigkeitslimits von Swirl."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa o desactiva los límites de velocidad alternativos de SwiftTorrent."
+            "value" : "Activa o desactiva los límites de velocidad alternativos de Swirl."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active ou désactive les limites de vitesse alternatives de SwiftTorrent."
+            "value" : "Active ou désactive les limites de vitesse alternatives de Swirl."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent की वैकल्पिक गति सीमा चालू या बंद करता है।"
+            "value" : "Swirl की वैकल्पिक गति सीमा चालू या बंद करता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva o disattiva i limiti di velocità alternativi di SwiftTorrent."
+            "value" : "Attiva o disattiva i limiti di velocità alternativi di Swirl."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrentの代替速度制限のオン／オフを切り替えます。"
+            "value" : "Swirlの代替速度制限のオン／オフを切り替えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SwiftTorrent의 대체 속도 제한을 켜거나 끕니다."
+            "value" : "Swirl의 대체 속도 제한을 켜거나 끕니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativa ou desativa os limites alternativos de velocidade do SwiftTorrent."
+            "value" : "Ativa ou desativa os limites alternativos de velocidade do Swirl."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включает или выключает альтернативные лимиты скорости SwiftTorrent."
+            "value" : "Включает или выключает альтернативные лимиты скорости Swirl."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启或关闭 SwiftTorrent 的备用速度限制。"
+            "value" : "开启或关闭 Swirl 的备用速度限制。"
           }
         }
       }

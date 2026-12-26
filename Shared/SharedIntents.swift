@@ -10,7 +10,7 @@ import WidgetKit
 
 struct PauseAllTransfersIntent: AppIntent {
   static let title: LocalizedStringResource = "Pause All Transfers"
-  static let description = IntentDescription("Pauses every transfer in SwiftTorrent.")
+  static let description = IntentDescription("Pauses every transfer in Swirl.")
 
   func perform() async throws -> some IntentResult {
     SharedCommands.send(.pauseAll)
@@ -30,7 +30,7 @@ struct PauseAllTransfersIntent: AppIntent {
 
 struct ResumeAllTransfersIntent: AppIntent {
   static let title: LocalizedStringResource = "Resume All Transfers"
-  static let description = IntentDescription("Resumes every paused transfer in SwiftTorrent.")
+  static let description = IntentDescription("Resumes every paused transfer in Swirl.")
 
   func perform() async throws -> some IntentResult {
     SharedCommands.send(.resumeAll)
@@ -44,7 +44,7 @@ struct ResumeAllTransfersIntent: AppIntent {
 
 struct SetAlternativeSpeedsIntent: SetValueIntent {
   static let title: LocalizedStringResource = "Set Alternative Speed Limits"
-  static let description = IntentDescription("Turns SwiftTorrent’s alternative speed limits on or off.")
+  static let description = IntentDescription("Turns Swirl’s alternative speed limits on or off.")
 
   @Parameter(title: "Alternative Speed Limits")
   var value: Bool
@@ -105,9 +105,11 @@ struct ResumeTransferIntent: AppIntent {
   }
 }
 
-struct OpenSwiftTorrentIntent: AppIntent {
-  static let title: LocalizedStringResource = "Open SwiftTorrent"
-  static let description = IntentDescription("Opens the SwiftTorrent window.")
+struct OpenSwirlIntent: AppIntent {
+  /// Shortcuts and controls people already set up know it by this name.
+  static let persistentIdentifier = "OpenSwiftTorrentIntent"
+  static let title: LocalizedStringResource = "Open Swirl"
+  static let description = IntentDescription("Opens the Swirl window.")
   static let supportedModes: IntentModes = .foreground
 
   func perform() async throws -> some IntentResult {

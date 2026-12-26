@@ -156,7 +156,7 @@ final class SFTPClient: Sendable {
 
   private let state = Mutex(State())
   private let session: SSHSession
-  private let writing = DispatchQueue(label: "SwiftTorrent.sftp.write", qos: .utility)
+  private let writing = DispatchQueue(label: "Swirl.sftp.write", qos: .utility)
 
   var isClosed: Bool { state.withLock { $0.failure != nil } }
   var hostKey: String? { state.withLock { $0.hostKey } }
@@ -543,7 +543,7 @@ final class SSHSession: @unchecked Sendable {
       if let key = account.hostKey { try Data((key + "\n").utf8).write(to: folder.appending(path: "hosts")) }
       let environment = [
         "PATH": "/usr/bin:/bin", "HOME": folder.path, "SSH_ASKPASS": askpass.path, "SSH_ASKPASS_REQUIRE": "force",
-        "SWIFTTORRENT_PIPE": folder.appending(path: "secret").path,
+        "SWIRL_PIPE": folder.appending(path: "secret").path,
       ]
       let secret = SecretPipe(folder.appending(path: "secret"))
 
